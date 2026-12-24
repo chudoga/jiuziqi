@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>九子棋 1.07</title>
+<style>
+:root { --background: #FFF6E5; --text: #3E2723; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--text);
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 1100px; margin: 0 auto;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); user-select: none; -webkit-user-select: none; }
+#status { font-size: 19px; text-align: center; min-height: 28px; flex: none; }
+#stage { flex: 1; min-height: 0; min-width: 0; position: relative; }
+#board { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#buttons { flex: none; }
+.row { display: flex; gap: 4px; margin-top: 4px; }
+.row button { flex: 1; min-width: 0; }
+button { font: inherit; font-size: 14px; padding: 9px 4px; border: 0; border-radius: 6px; background: #E0E0E0;
+  color: #212121; cursor: pointer; }
+button:active { background: #BDBDBD; }
+@media (orientation: landscape) {
+  #app { flex-direction: row; gap: 8px; }
+  #stage { flex: 1.6; }
+  #side { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: safe center; overflow-y: auto; }
+}
+@media (orientation: portrait) {
+  #side { display: contents; }
+  #status { order: 1; }
+  #stage { order: 2; }
+  #buttons { order: 3; }
+}
+.veil { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center;
+  justify-content: center; padding: 16px; z-index: 10; }
+.dialog { background: #FFF; color: #212121; border-radius: 12px; width: 100%; max-width: 420px; max-height: 100%;
+  display: flex; flex-direction: column; padding: 16px; }
+.dialog h2 { margin: 0 0 8px; font-size: 18px; }
+.dialog .body { overflow-y: auto; min-height: 0; }
+.dialog p { margin: 4px 0 8px; white-space: pre-line; line-height: 1.5; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; flex: none; }
+.actions button { padding: 8px 16px; }
+.list { display: flex; flex-direction: column; gap: 4px; }
+.list button { text-align: left; padding: 11px 12px; flex: none; }
+.list button.checked { background: #FFD98A; }
+.settings { display: flex; flex-direction: column; gap: 10px; }
+.settings label { display: flex; align-items: center; gap: 4px; font-size: 15px; }
+.settings input[type=checkbox] { width: 18px; height: 18px; }
+.sound { display: flex; align-items: center; gap: 12px; }
+.sound label { flex: none; }
+.sound input[type=range] { flex: 1; min-width: 0; }
+textarea { width: 100%; font: inherit; font-size: 14px; resize: none; }
+.mini { display: block; width: 100%; height: min(45vh, 390px); }
+.center { text-align: center; }
+#toast { position: fixed; left: 50%; bottom: 18%; transform: translateX(-50%); background: rgba(33,33,33,.9);
+  color: #FFF; padding: 8px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .2s;
+  pointer-events: none; z-index: 20; max-width: 90%; text-align: center; }
+#toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<noscript>请用浏览器打开本文件,并允许运行脚本。</noscript>
+<div id="app">
+  <div id="stage"><canvas id="board"></canvas></div>
+  <div id="side">
+    <div id="status"></div>
+    <div id="buttons">
+      <div class="row"><button id="mode">双人对战</button><button id="swap">换色</button><button id="puzzle">残局</button></div>
+      <div class="row"><button id="undo">悔棋</button><button id="hint">提示</button><button id="restart">重开</button><button id="resign">认输</button></div>
+      <div class="row"><button id="draw">求和</button><button id="replay">回放</button><button id="record">棋谱</button><button id="settings">设置</button></div>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<script id="core">
+'use strict';
+/* 规则、棋谱、残局解题器、电脑对手。页面、后台线程和测试共用这一份代码。 */
+
+/* ---------- 规则 ---------- */
+const MILLS = [];
+for (let r = 0; r < 3; r++)
+  for (let k = 0; k < 8; k += 2) MILLS.push([r * 8 + k, r * 8 + k + 1, r * 8 + (k + 2) % 8]);
+for (let k = 1; k < 8; k += 2) MILLS.push([k, 8 + k, 16 + k]);
+
+function adjacent(a, b) {
+  const ra = a >> 3, ka = a % 8, rb = b >> 3, kb = b % 8;
+  if (ra === rb) return (ka + 1) % 8 === kb || (kb + 1) % 8 === ka;
+  return ka === kb && ka % 2 === 1 && Math.abs(ra - rb) === 1;
+}
+
+class Game {
+  constructor() {
+    this.board = new Array(24).fill(0);   // 0 空, 1 红, 2 蓝
+    this.inHand = [0, 9, 9];
+    this.turn = 1; this.winner = 0; this.quiet = 0;
+    this.removing = false; this.draw = false; this.repeated = false;
+    this.selected = -1;
+    this.flyAllowed = true;
+    this.endReason = 0;                   // 1 认输, 2 协议和棋
+    this.history = [];
+    this.positions = [];
+  }
+  key() { return '' + this.turn + this.inHand[1] + this.inHand[2] + this.board.join(''); }
+  seen(key) { let n = 0; for (const k of this.positions) if (k === key) n++; return n; }
+  steps() { return this.history.length; }
+  count(p) { let c = 0; for (const v of this.board) if (v === p) c++; return c; }
+  inMill(i) {
+    const p = this.board[i], b = this.board;
+    return p !== 0 && MILLS.some(m => m.includes(i) && b[m[0]] === p && b[m[1]] === p && b[m[2]] === p);
+  }
+  canRemove(i) {
+    const opp = 3 - this.turn;
+    if (this.board[i] !== opp) return false;
+    if (!this.inMill(i)) return true;
+    for (let j = 0; j < 24; j++) if (this.board[j] === opp && !this.inMill(j)) return false;
+    return true;
+  }
+  flying(p) { return this.flyAllowed && this.inHand[p] === 0 && this.count(p) === 3; }
+  canMove(from, to) {
+    return this.board[from] === this.turn && this.board[to] === 0 && (this.flying(this.turn) || adjacent(from, to));
+  }
+  over() { return this.winner !== 0 || this.draw; }
+  hasMove(p) {
+    if (this.inHand[p] > 0 || this.flying(p)) return this.count(0) > 0;
+    for (let a = 0; a < 24; a++)
+      if (this.board[a] === p)
+        for (let b = 0; b < 24; b++) if (this.board[b] === 0 && adjacent(a, b)) return true;
+    return false;
+  }
+  tap(i) {
+    if (this.over() || i < 0 || i >= 24) return false;
+    if (this.removing) {
+      if (!this.canRemove(i)) return false;
+      this.save(); this.board[i] = 0; this.removing = false; this.quiet = 0; this.endTurn();
+      return true;
+    }
+    if (this.inHand[this.turn] > 0) {
+      if (this.board[i] !== 0) return false;
+      this.save(); this.board[i] = this.turn; this.inHand[this.turn]--; this.afterPut(i);
+      return true;
+    }
+    if (this.board[i] === this.turn) { this.selected = this.selected === i ? -1 : i; return true; }
+    if (this.selected >= 0 && this.canMove(this.selected, i)) {
+      this.save(); this.board[this.selected] = 0; this.board[i] = this.turn; this.selected = -1;
+      this.quiet++; this.afterPut(i);
+      return true;
+    }
+    return false;
+  }
+  afterPut(i) {
+    if (this.inMill(i) && this.count(3 - this.turn) > 0) this.removing = true;
+    else this.endTurn();
+  }
+  endTurn() {
+    const opp = 3 - this.turn;
+    if (this.inHand[opp] === 0 && (this.count(opp) < 3 || !this.hasMove(opp))) { this.winner = this.turn; return; }
+    this.turn = opp;
+    const key = this.key();
+    this.positions.push(key);
+    if (this.seen(key) >= 3) { this.draw = true; this.repeated = true; }
+    if (this.quiet >= 100) this.draw = true;
+  }
+  resign(loser) {
+    if (this.over()) return;
+    this.save(); this.winner = 3 - loser; this.endReason = 1; this.removing = false; this.selected = -1;
+  }
+  agreeDraw() {
+    if (this.over()) return;
+    this.save(); this.draw = true; this.endReason = 2; this.removing = false; this.selected = -1;
+  }
+  turnsBy(p) { let n = 0; for (const s of this.history) if (s[26] === p && s[29] === 0) n++; return n; }
+  hasHistoryFor(p) { return this.history.some(s => s[26] === p); }
+  snapshot() {
+    return this.board.concat([this.inHand[1], this.inHand[2], this.turn, this.winner, this.quiet,
+      this.removing ? 1 : 0, this.draw ? 1 : 0, this.positions.length, this.repeated ? 1 : 0]);
+  }
+  save() { this.history.push(this.snapshot()); }
+  restore(s) {
+    this.board = s.slice(0, 24);
+    this.inHand = [0, s[24], s[25]];
+    this.turn = s[26]; this.winner = s[27]; this.quiet = s[28];
+    this.removing = s[29] === 1; this.draw = s[30] === 1; this.repeated = s[32] === 1;
+    this.selected = -1; this.endReason = 0;
+  }
+  undo() {
+    if (!this.history.length) return false;
+    const s = this.history.pop();
+    this.restore(s);
+    this.positions.length = Math.min(this.positions.length, s[31]);
+    return true;
+  }
+  frame(i) {
+    const g = new Game();
+    g.restore(i < this.history.length ? this.history[i] : this.snapshot());
+    g.flyAllowed = this.flyAllowed;
+    if (i >= this.history.length) g.endReason = this.endReason;
+    return g;
+  }
+  serialize() {
+    return this.snapshot().join(',') + '|' + this.positions.join(';') + '|' +
+      this.history.map(s => s.join(',')).join(';') + '|' + (this.flyAllowed ? 1 : 0) + ',' + this.endReason;
+  }
+  static deserialize(text) {
+    const part = text.split('|'), g = new Game();
+    const split = t => {
+      const a = t.split(',').map(Number);
+      if (a.length !== 33 || a.some(v => !Number.isInteger(v))) throw new Error('bad save');
+      return a;
+    };
+    g.restore(split(part[0]));
+    g.positions = part[1].split(';').filter(x => x);
+    g.history = part[2].split(';').filter(x => x).map(split);
+    if (part.length > 3) {
+      const extra = part[3].split(',');
+      g.flyAllowed = extra[0] !== '0';
+      g.endReason = Number(extra[1]);
+    }
+    return g;
+  }
+}
+
+/* ---------- 棋谱 ---------- */
+const RING = [[0,0],[1,0],[2,0],[2,1],[2,2],[1,2],[0,2],[0,1]];
+function gridOf(i) {
+  const r = i >> 3;
+  return [r + RING[i % 8][0] * (3 - r), r + RING[i % 8][1] * (3 - r)];
+}
+function pointName(i) {
+  const [c, row] = gridOf(i);
+  return String.fromCharCode(97 + c) + (7 - row);
+}
+function notation(game) {
+  const out = [];
+  for (let s = 0; s < game.steps(); s++) {
+    const a = game.frame(s), b = game.frame(s + 1), side = a.turn === 1 ? '红' : '蓝';
+    let from = -1, to = -1, taken = -1;
+    for (let i = 0; i < 24; i++) {
+      if (a.board[i] === b.board[i]) continue;
+      if (b.board[i] === a.turn) to = i;
+      else if (a.board[i] === a.turn) from = i;
+      else if (a.board[i] !== 0) taken = i;
+    }
+    if (taken >= 0 && out.length) out[out.length - 1] += ' x' + pointName(taken);
+    else if (to >= 0) out.push(side + ' ' + (from >= 0 ? pointName(from) + '-' : '') + pointName(to));
+    else if (b.winner) out.push((b.winner === 1 ? '蓝' : '红') + ' 认输');
+    else if (b.draw) out.push('双方和棋');
+  }
+  return out;
+}
+
+/* ---------- 位棋盘基础 ---------- */
+const WIN = 1000000, MAX_PLY = 64, MAX_MOVES = 600, ALL = 0xFFFFFF;
+const LINE = MILLS.map(m => (1 << m[0]) | (1 << m[1]) | (1 << m[2]));
+const LINE_A = new Int32Array(24), LINE_B = new Int32Array(24), ADJ = new Int32Array(24);
+for (let p = 0; p < 24; p++) {
+  const at = LINE.filter(l => l & (1 << p));
+  LINE_A[p] = at[0]; LINE_B[p] = at[1];
+  for (let q = 0; q < 24; q++) if (adjacent(p, q)) ADJ[p] |= 1 << q;
+}
+function bits(x) {
+  x -= (x >>> 1) & 0x55555555;
+  x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
+  return Math.imul((x + (x >>> 4)) & 0x0F0F0F0F, 0x01010101) >>> 24;
+}
+const low = x => 31 - Math.clz32(x & -x);
+const closes = (mask, p) => (mask & LINE_A[p]) === LINE_A[p] || (mask & LINE_B[p]) === LINE_B[p];
+function removable(opp) {
+  let used = 0;
+  for (let i = 0; i < 16; i++) if ((opp & LINE[i]) === LINE[i]) used |= LINE[i];
+  const free = opp & ~used;
+  return free !== 0 ? free : opp;
+}
+const encode = (from, to, remove) => (from + 1) | ((to + 1) << 5) | ((remove + 1) << 10);
+const moveFrom = m => (m & 31) - 1;
+const moveTo = m => ((m >> 5) & 31) - 1;
+const moveRemoved = m => ((m >> 10) & 31) - 1;
+
+function generate(own, opp, hand, out, canFly) {
+  let n = 0, targets = -1;
+  const empty = ALL & ~(own | opp);
+  const add = (from, to, mill) => {
+    if (!mill) { out[n++] = encode(from, to, -1); return; }
+    if (targets < 0) targets = removable(opp);
+    if (targets === 0) out[n++] = encode(from, to, -1);
+    for (let r = targets; r !== 0; r &= r - 1) out[n++] = encode(from, to, low(r));
+  };
+  if (hand > 0) {
+    for (let e = empty; e !== 0; e &= e - 1) {
+      const to = low(e);
+      add(-1, to, closes(own | (1 << to), to));
+    }
+    return n;
+  }
+  const fly = canFly && bits(own) === 3;
+  for (let o = own; o !== 0; o &= o - 1) {
+    const from = low(o);
+    for (let e = fly ? empty : empty & ADJ[from]; e !== 0; e &= e - 1) {
+      const to = low(e);
+      add(from, to, closes((own ^ (1 << from)) | (1 << to), to));
+    }
+  }
+  return n;
+}
+
+/* ---------- 残局 ---------- */
+const PUZZLES = [
+  [76424, 86, 2], [2132292, 24632, 2], [32875, 5308928, 2], [10490018, 57408, 2],
+  [2637868, 4227264, 3], [3162528, 8650772, 3], [2361388, 69762, 3], [2108488, 557076, 3],
+  [7622656, 525329, 3], [6915, 8519716, 3], [2229888, 5832704, 4], [1122307, 14712832, 4]];
+
+function createPuzzle(index) {
+  const g = new Game();
+  g.inHand = [0, 0, 0];
+  for (let i = 0; i < 24; i++) {
+    if ((PUZZLES[index][0] >> i) & 1) g.board[i] = 1;
+    if ((PUZZLES[index][1] >> i) & 1) g.board[i] = 2;
+  }
+  return g;
+}
+
+class Solver {
+  constructor() { this.memo = new Map(); this.buffer = new Int32Array(MAX_MOVES); }
+  moves(own, opp) {
+    const n = generate(own, opp, 0, this.buffer, true);
+    return this.buffer.slice(0, n);
+  }
+  static moved(own, m) { return (own & ~(1 << moveFrom(m))) | (1 << moveTo(m)); }
+  static taken(opp, m) { const r = moveRemoved(m); return r >= 0 ? opp & ~(1 << r) : opp; }
+  wonAfter(own, opp, left) {
+    if (bits(opp) < 3) return true;
+    const replies = this.moves(opp, own);
+    if (!replies.length) return true;
+    if (left <= 0) return false;
+    for (const r of replies) {
+      const defender = Solver.moved(opp, r), attacker = Solver.taken(own, r);
+      if (bits(attacker) < 3 || !this.canWin(attacker, defender, left)) return false;
+    }
+    return true;
+  }
+  canWin(own, opp, n) {
+    if (n <= 0) return false;
+    const key = own + ',' + opp + ',' + n;
+    let known = this.memo.get(key);
+    if (known === undefined) { known = this.winningMove(own, opp, n) >= 0; this.memo.set(key, known); }
+    return known;
+  }
+  winningMove(own, opp, n) {
+    const list = this.moves(own, opp);
+    for (let pass = 0; pass < 2; pass++)
+      for (const m of list)
+        if ((moveRemoved(m) >= 0) === (pass === 0) && this.wonAfter(Solver.moved(own, m), Solver.taken(opp, m), n - 1))
+          return m;
+    return -1;
+  }
+  winningRemoval(own, opp, left) {
+    const targets = removable(opp);
+    for (let i = 0; i < 24; i++)
+      if ((targets >> i) & 1 && this.wonAfter(own, opp & ~(1 << i), left)) return i;
+    return -1;
+  }
+  defend(defender, attacker, left) {
+    let best = -1, bestScore = -1;
+    for (const m of this.moves(defender, attacker)) {
+      const d = Solver.moved(defender, m), a = Solver.taken(attacker, m);
+      let score = 1000;
+      if (bits(a) >= 3)
+        for (let n = 1; n <= left; n++) if (this.canWin(a, d, n)) { score = n; break; }
+      score = score * 10 + (moveRemoved(m) >= 0 ? 1 : 0);
+      if (score > bestScore) { bestScore = score; best = m; }
+    }
+    return best;
+  }
+}
+
+/* ---------- 专家与大师引擎 ---------- */
+const STOP = {};
+
+function shuffle(a, n) {
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1)), t = a[i];
+    a[i] = a[j]; a[j] = t;
+  }
+}
+
+class Engine {
+  constructor(maxDepth, flying) {
+    this.maxDepth = maxDepth || MAX_PLY - 9;
+    this.flying = flying;
+    const slots = 1 << (this.maxDepth < 10 ? 16 : 20);
+    this.tt = new Int32Array(slots * 4);
+    this.mask = slots - 1;
+    this.moves = []; this.ranks = []; this.killers = [];
+    for (let i = 0; i < MAX_PLY; i++) {
+      this.moves.push(new Int32Array(MAX_MOVES)); this.ranks.push(new Float64Array(MAX_MOVES));
+      this.killers.push([0, 0]);
+    }
+    this.history = new Float64Array(1 << 10);
+    this.pathLo = new Int32Array(MAX_PLY); this.pathHi = new Int32Array(MAX_PLY);
+    this.nodes = 0; this.depthReached = 0;
+  }
+
+  evaluate(own, opp, oh, ph) {
+    const mine = bits(own) + oh, theirs = bits(opp) + ph;
+    let score = 120 * (mine - theirs);
+    const placing = oh > 0 || ph > 0;
+    const millValue = placing ? 10 : 22, twoValue = placing ? 8 : 12;
+    const empty = ALL & ~(own | opp);
+    let myTwo = 0, opTwo = 0, myFork = 0, opFork = 0, myReady = 0, opReady = 0, myMills = 0, opMills = 0;
+    const myFly = this.flying && oh === 0 && mine === 3, opFly = this.flying && ph === 0 && theirs === 3;
+    for (let i = 0; i < 16; i++) {
+      const l = LINE[i], a = own & l, b = opp & l;
+      if (a === l) { score += millValue; myMills |= l; }
+      else if (b === l) { score -= millValue; opMills |= l; }
+      else if (b === 0 && bits(a) === 2) {
+        const gap = l & empty;
+        if (myTwo & gap) myFork++;
+        myTwo |= gap;
+        const p = low(gap);
+        if (oh > 0 || myFly || (ADJ[p] & own & ~l)) myReady++;
+        score += twoValue;
+      } else if (a === 0 && bits(b) === 2) {
+        const gap = l & empty;
+        if (opTwo & gap) opFork++;
+        opTwo |= gap;
+        const p = low(gap);
+        if (ph > 0 || opFly || (ADJ[p] & opp & ~l)) opReady++;
+        score -= twoValue;
+      }
+    }
+    score += 30 * Math.min(1, myReady) + 8 * Math.max(0, myReady - 1);
+    score -= 14 * Math.min(1, opReady) + 26 * Math.max(0, opReady - 1);
+    score += 20 * myFork - 20 * opFork;
+    if (!placing) {
+      let myMob = 0, opMob = 0, myStuck = 0, opStuck = 0;
+      for (let o = own; o !== 0; o &= o - 1) { const c = bits(ADJ[low(o)] & empty); myMob += c; if (!c) myStuck++; }
+      for (let o = opp; o !== 0; o &= o - 1) { const c = bits(ADJ[low(o)] & empty); opMob += c; if (!c) opStuck++; }
+      if (!myFly) score += 6 * myMob - 9 * myStuck;
+      if (!opFly) score -= 6 * opMob - 9 * opStuck;
+      for (let o = own & myMills; o !== 0; o &= o - 1) if (ADJ[low(o)] & empty) score += 7;
+      for (let o = opp & opMills; o !== 0; o &= o - 1) if (ADJ[low(o)] & empty) score -= 7;
+    } else {
+      for (let o = own; o !== 0; o &= o - 1) score += 12 * bits(ADJ[low(o)] & empty);
+      for (let o = opp; o !== 0; o &= o - 1) score -= 12 * bits(ADJ[low(o)] & empty);
+    }
+    return score;
+  }
+
+  /** 返回编码后的最佳走法,无路可走返回 -1。past(己方, 对方, ...) 给出局面出现次数。 */
+  think(own, opp, oh, ph, removing, past, millis) {
+    this.deadline = Date.now() + millis;
+    const root = new Int32Array(MAX_MOVES);
+    let n = 0;
+    if (removing) {
+      for (let r = removable(opp); r !== 0; r &= r - 1) root[n++] = encode(-1, -1, low(r));
+    } else n = generate(own, opp, oh, root, this.flying);
+    if (n === 0) return -1;
+    shuffle(root, n);
+    for (let i = 0, k = 0; i < n; i++)
+      if (moveRemoved(root[i]) >= 0) { const t = root[i]; root[i] = root[k]; root[k++] = t; }
+    let best = root[0];
+    try {
+      for (let depth = 1; depth <= this.maxDepth; depth++) {
+        let alpha = -2 * WIN, found = 0;
+        for (let i = 0; i < n; i++) {
+          const m = root[i], f = moveFrom(m), t = moveTo(m), r = moveRemoved(m);
+          let no = own, np = opp, nh = oh;
+          if (f >= 0) no ^= 1 << f;
+          if (t >= 0) { no |= 1 << t; if (f < 0) nh--; }
+          if (r >= 0) np &= ~(1 << r);
+          this.pathLo[0] = own | (oh << 24); this.pathHi[0] = opp | (ph << 24);
+          let v;
+          if (i === 0) v = -this.search(np, no, ph, nh, depth - 1, -2 * WIN, -alpha, 1);
+          else {
+            v = -this.search(np, no, ph, nh, depth - 1, -alpha - 1, -alpha, 1);
+            if (v > alpha) v = -this.search(np, no, ph, nh, depth - 1, -2 * WIN, -alpha, 1);
+          }
+          if (f >= 0 && r < 0 && past && v > 0) {
+            const times = past(np, no, ph, nh);
+            if (times >= 2) v = 0;
+            else if (times === 1) v = Math.max(0, v - 90);
+          }
+          if (v > alpha) { alpha = v; found = i; }
+        }
+        best = root[found];
+        root.copyWithin(1, 0, found);
+        root[0] = best;
+        this.depthReached = depth;
+        if (Math.abs(alpha) > WIN - MAX_PLY || n === 1) break;
+      }
+    } catch (e) {
+      if (e !== STOP) throw e;
+    }
+    return best;
+  }
+
+  search(own, opp, oh, ph, depth, alpha, beta, ply) {
+    if ((++this.nodes & 1023) === 0 && Date.now() > this.deadline) throw STOP;
+    if (oh === 0 && bits(own) < 3) return -(WIN - ply);
+    const lo = own | (oh << 24), hi = opp | (ph << 24);
+    if (oh === 0 && ph === 0)
+      for (let i = ply - 2; i >= 0; i -= 2) if (this.pathLo[i] === lo && this.pathHi[i] === hi) return 0;
+    this.pathLo[ply] = lo; this.pathHi[ply] = hi;
+
+    const quiet = depth <= 0;
+    let stand = 0;
+    if (quiet) {
+      stand = this.evaluate(own, opp, oh, ph);
+      if (stand >= beta || depth <= -4 || ply >= MAX_PLY - 2) return stand;
+      if (stand > alpha) alpha = stand;
+    }
+
+    let h = Math.imul(lo, 0x9E3779B1) ^ Math.imul(hi, 0x85EBCA77);
+    h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 13;
+    const slot = (h & this.mask) * 4, tt = this.tt;
+    let ttMove = 0;
+    if (tt[slot] === lo && tt[slot + 1] === hi && tt[slot + 3] !== 0) {
+      const meta = tt[slot + 3];
+      ttMove = meta >>> 10;
+      const d = (meta & 255) - 16, flag = (meta >>> 8) & 3;
+      let v = tt[slot + 2];
+      if (v > WIN - MAX_PLY) v -= ply;
+      else if (v < -(WIN - MAX_PLY)) v += ply;
+      if (!quiet && d >= depth && (flag === 0 || (flag === 1 && v >= beta) || (flag === 2 && v <= alpha))) return v;
+    }
+
+    const list = this.moves[ply], rank = this.ranks[ply];
+    let n = generate(own, opp, oh, list, this.flying);
+    if (n === 0) return -(WIN - ply);
+    if (quiet) {
+      let k = 0;
+      for (let i = 0; i < n; i++) if (moveRemoved(list[i]) >= 0) list[k++] = list[i];
+      n = k;
+      if (n === 0) return stand;
+    }
+    const killers = this.killers[ply];
+    for (let i = 0; i < n; i++) {
+      const m = list[i], t = moveTo(m);
+      let s = this.history[m & 1023];
+      if (m === ttMove) s = 1 << 30;
+      else if (moveRemoved(m) >= 0) s = (1 << 28) + s;
+      else if (closes(opp | (1 << t), t)) s = (1 << 26) + s;
+      else if (m === killers[0] || m === killers[1]) s = (1 << 24) + s;
+      rank[i] = s;
+    }
+
+    const start = alpha;
+    let best = quiet ? stand : -2 * WIN, bestMove = 0;
+    for (let i = 0; i < n; i++) {
+      let pick = i;
+      for (let j = i + 1; j < n; j++) if (rank[j] > rank[pick]) pick = j;
+      const m = list[pick];
+      list[pick] = list[i]; rank[pick] = rank[i]; list[i] = m;
+
+      const f = moveFrom(m), t = moveTo(m), r = moveRemoved(m);
+      let no = own | (1 << t), np = opp, nh = oh;
+      if (f >= 0) no &= ~(1 << f); else nh--;
+      if (r >= 0) np &= ~(1 << r);
+      let v;
+      if (i === 0) v = -this.search(np, no, ph, nh, depth - 1, -beta, -alpha, ply + 1);
+      else {
+        v = -this.search(np, no, ph, nh, depth - 1, -alpha - 1, -alpha, ply + 1);
+        if (v > alpha && v < beta) v = -this.search(np, no, ph, nh, depth - 1, -beta, -alpha, ply + 1);
+      }
+      if (v > best) { best = v; bestMove = m; }
+      if (v > alpha) alpha = v;
+      if (alpha >= beta) {
+        if (r < 0) {
+          if (killers[0] !== m) { killers[1] = killers[0]; killers[0] = m; }
+          this.history[m & 1023] += Math.max(1, depth * depth);
+          if (this.history[m & 1023] > 1 << 20)
+            for (let k = 0; k < this.history.length; k++) this.history[k] /= 2;
+        }
+        break;
+      }
+    }
+    if (!quiet) {
+      let stored = best;
+      if (stored > WIN - MAX_PLY) stored += ply;
+      else if (stored < -(WIN - MAX_PLY)) stored -= ply;
+      const flag = best >= beta ? 1 : best <= start ? 2 : 0;
+      tt[slot] = lo; tt[slot + 1] = hi; tt[slot + 2] = stored;
+      tt[slot + 3] = (depth + 16) | (flag << 8) | (bestMove << 10);
+    }
+    return best;
+  }
+}
+
+/* ---------- 各级电脑:0 菜鸟 1 学徒 2 高手 3 专家 4 大师 ---------- */
+function chooseStrong(g, level, timeScale) {
+  const me = g.turn;
+  let own = 0, opp = 0;
+  for (let i = 0; i < 24; i++) {
+    if (g.board[i] === me) own |= 1 << i;
+    else if (g.board[i] !== 0) opp |= 1 << i;
+  }
+  const engine = new Engine(level === 3 ? 5 : 0, g.flyAllowed);
+  const past = (nextOwn, nextOpp, nextOwnHand, nextOppHand) => {
+    let key = '' + (3 - me) + (me === 1 ? nextOppHand : nextOwnHand) + (me === 1 ? nextOwnHand : nextOppHand);
+    for (let i = 0; i < 24; i++) key += (nextOwn >> i) & 1 ? 3 - me : (nextOpp >> i) & 1 ? me : 0;
+    return g.seen(key);
+  };
+  const millis = (level >= 4 ? 5000 : 1200) * timeScale;
+  const m = engine.think(own, opp, g.inHand[me], g.inHand[3 - me], g.removing, past, millis);
+  return m < 0 ? null : { from: moveFrom(m), to: moveTo(m), remove: moveRemoved(m), depth: engine.depthReached };
+}
+
+function chooseSimple(g, level) {
+  const b = g.board.slice(), hand = g.inHand.slice(), flyAllowed = g.flyAllowed;
+  let deadline = 0;
+  const count = p => { let c = 0; for (const v of b) if (v === p) c++; return c; };
+  const inMill = i => MILLS.some(m => m.includes(i) && b[m[0]] === b[i] && b[m[1]] === b[i] && b[m[2]] === b[i]);
+  const add = (list, from, to, p) => {
+    if (from >= 0) b[from] = 0;
+    b[to] = p;
+    let any = false;
+    if (inMill(to)) {
+      const o = 3 - p;
+      let free = false;
+      for (let i = 0; i < 24; i++) if (b[i] === o && !inMill(i)) free = true;
+      for (let i = 0; i < 24; i++)
+        if (b[i] === o && (!free || !inMill(i))) { list.push({ from, to, remove: i }); any = true; }
+    }
+    if (!any) list.push({ from, to, remove: -1 });
+    b[to] = 0;
+    if (from >= 0) b[from] = p;
+  };
+  const gen = p => {
+    const list = [];
+    if (hand[p] > 0) {
+      for (let to = 0; to < 24; to++) if (b[to] === 0) add(list, -1, to, p);
+    } else {
+      const fly = flyAllowed && count(p) === 3;
+      for (let from = 0; from < 24; from++) {
+        if (b[from] !== p) continue;
+        for (let to = 0; to < 24; to++) if (b[to] === 0 && (fly || adjacent(from, to))) add(list, from, to, p);
+      }
+    }
+    return list;
+  };
+  const make = (m, p) => {
+    if (m.from >= 0) b[m.from] = 0; else hand[p]--;
+    b[m.to] = p;
+    if (m.remove >= 0) b[m.remove] = 0;
+  };
+  const unmake = (m, p) => {
+    if (m.remove >= 0) b[m.remove] = 3 - p;
+    b[m.to] = 0;
+    if (m.from >= 0) b[m.from] = p; else hand[p]++;
+  };
+  const order = list => list.sort((x, y) => (y.remove >= 0 ? 1 : 0) - (x.remove >= 0 ? 1 : 0));
+  const evaluate = (p, myMoves) => {
+    const o = 3 - p;
+    let score = 100 * (count(p) + hand[p] - count(o) - hand[o]);
+    for (const m of MILLS) {
+      let mine = 0, theirs = 0;
+      for (const i of m) { if (b[i] === p) mine++; else if (b[i] === o) theirs++; }
+      if (theirs === 0) score += mine === 3 ? 25 : mine === 2 ? 14 : 0;
+      if (mine === 0) score -= theirs === 3 ? 25 : theirs === 2 ? 14 : 0;
+    }
+    return score + 3 * (myMoves - gen(o).length);
+  };
+  const search = (p, depth, alpha, beta, ply) => {
+    if (Date.now() > deadline) throw STOP;
+    if (hand[p] === 0 && count(p) < 3) return -(WIN - ply);
+    const moves = gen(p);
+    if (!moves.length) return -(WIN - ply);
+    if (depth <= 0) return evaluate(p, moves.length);
+    for (const m of order(moves)) {
+      make(m, p);
+      let v;
+      try { v = -search(3 - p, depth - 1, -beta, -alpha, ply + 1); } finally { unmake(m, p); }
+      if (v >= beta) return v;
+      if (v > alpha) alpha = v;
+    }
+    return alpha;
+  };
+
+  if (g.removing) {
+    deadline = Date.now() + 5000;
+    let best = -1, bestScore = -3 * WIN;
+    const opp = 3 - g.turn;
+    for (let i = 0; i < 24; i++) {
+      if (!g.canRemove(i)) continue;
+      b[i] = 0;
+      const v = -search(opp, 2, -2 * WIN, 2 * WIN, 1);
+      b[i] = opp;
+      if (v > bestScore) { bestScore = v; best = i; }
+    }
+    return { from: -1, to: -1, remove: best };
+  }
+  const moves = gen(g.turn);
+  if (!moves.length) return null;
+  shuffle(moves, moves.length);
+  if (level === 0) {
+    if (Math.random() < 0.5) { const take = moves.find(m => m.remove >= 0); if (take) return take; }
+    return moves[Math.floor(Math.random() * moves.length)];
+  }
+  order(moves);
+  deadline = Date.now() + (level === 1 ? 1000 : 2500);
+  const maxDepth = level === 1 ? 3 : 12;
+  let best = moves[0];
+  try {
+    for (let depth = 1; depth <= maxDepth; depth++) {
+      let alpha = -2 * WIN, found = null;
+      for (const m of moves) {
+        make(m, g.turn);
+        let v;
+        try {
+          let times = 0;
+          if (m.from >= 0 && m.remove < 0) times = g.seen('' + (3 - g.turn) + hand[1] + hand[2] + b.join(''));
+          v = -search(3 - g.turn, depth - 1, -2 * WIN, -alpha, 1);
+          if (v > 0 && times > 0) v = times >= 2 ? 0 : Math.max(0, v - 80);
+        } finally { unmake(m, g.turn); }
+        if (v > alpha) { alpha = v; found = m; }
+      }
+      best = found;
+      moves.splice(moves.indexOf(found), 1);
+      moves.unshift(found);
+      if (Math.abs(alpha) > WIN / 2) break;
+    }
+  } catch (e) {
+    if (e !== STOP) throw e;
+  }
+  return best;
+}
+
+function chooseMove(g, level, timeScale) {
+  return level >= 3 ? chooseStrong(g, level, timeScale || 1) : chooseSimple(g, level);
+}
+
+/** 后台线程的统一入口。 */
+function runJob(job) {
+  if (job.type === 'ai') return chooseMove(Game.deserialize(job.save), job.level, job.timeScale);
+  const solver = new Solver();
+  if (job.kind === 'defend') return solver.defend(job.own, job.opp, job.left);
+  if (job.kind === 'removal') return solver.winningRemoval(job.own, job.opp, job.left);
+  return solver.winningMove(job.own, job.opp, job.left);
+}
+
+if (typeof module !== 'undefined')
+  module.exports = { Game, MILLS, adjacent, notation, pointName, gridOf, PUZZLES, createPuzzle, Solver,
+    Engine, chooseMove, runJob, generate, moveFrom, moveTo, moveRemoved };
+
+</script>
+<script>
+'use strict';
+/* 音效和音乐全部现场合成,公式与 APK 版的生成脚本一致。 */
+const Sound = (() => {
+  const R = 22050, TAU = Math.PI * 2;
+  const rand = () => Math.random() * 2 - 1;
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  function tones(dur, notes, decay, harm) {
+    const s = new Float32Array(R * dur | 0);
+    for (const [t, f, a] of notes) {
+      const st = R * t | 0;
+      for (let i = 0; i < s.length - st; i++) {
+        const env = Math.min(1, i / (R * .008)) * Math.exp(-i / (R * decay)) * Math.min(1, (s.length - st - i) / (R * .05));
+        let v = 0;
+        for (let k = 0; k < harm.length; k++) v += harm[k] * Math.sin(TAU * f * (k + 1) * i / R);
+        s[st + i] += a * env * v;
+      }
+    }
+    return s;
+  }
+  const make = (sec, fn) => {
+    const s = new Float32Array(R * sec | 0);
+    for (let i = 0; i < s.length; i++) s[i] = fn(i);
+    return s;
+  };
+  const effects = {
+    place: () => make(.12, i => Math.exp(-i / (R * .018)) * (.6 * Math.sin(TAU * 720 * i / R) + .3 * Math.sin(TAU * 1850 * i / R))
+      + Math.exp(-i / (R * .003)) * rand() * .4),
+    capture: () => make(.35, i => Math.exp(-i / (R * .09)) * .6 * Math.sin(TAU * (420 * i / R - 420 * (i / R) ** 2))
+      + Math.exp(-i / (R * .03)) * rand() * .5),
+    mill: () => {
+      const s = new Float32Array(R * .7 | 0);
+      [659, 831, 1047].forEach((f, k) => {
+        const st = R * .11 * k | 0;
+        for (let i = 0; i < s.length - st; i++)
+          s[st + i] += .28 * Math.min(1, i / (R * .005)) * Math.exp(-i / (R * .16))
+            * (Math.sin(TAU * f * i / R) + .25 * Math.sin(TAU * 2 * f * i / R));
+      });
+      return s;
+    },
+    win: () => tones(1.6, [[0,523,.18],[.14,659,.18],[.28,784,.18],[.45,1047,.22],[.45,784,.12],[.45,659,.1]], .45, [1,.4,.2]),
+    lose: () => tones(1.6, [[0,392,.25],[.25,370,.25],[.5,330,.25],[.8,262,.3],[.8,131,.2]], .35, [1,.3]),
+    end: () => tones(1.1, [[0,587,.25],[.3,440,.28]], .4, [1,.2,.1]),
+  };
+
+  function track(seconds, compose) {
+    const b = new Float32Array(R * seconds | 0), n = b.length;
+    const add = (t, len, fn) => { const st = R * t | 0; for (let i = 0; i < len; i++) b[(st + i) % n] += fn(i); };
+    const tone = (t, midi, dur, amp, harm = [1, .2], decay = .4, attack = .02) => {
+      const f = hz(midi), len = R * dur | 0;
+      add(t, len, i => {
+        let v = 0;
+        for (let k = 0; k < harm.length; k++) v += harm[k] * Math.sin(TAU * f * (k + 1) * i / R);
+        return amp * Math.min(1, i / (R * attack)) * Math.exp(-i / (R * decay)) * Math.min(1, (len - i) / (R * .03)) * v;
+      });
+    };
+    const kick = (t, amp) => add(t, R * .18 | 0, i => amp * Math.exp(-i / (R * .06)) * Math.sin(TAU * (110 * i / R - 220 * (i / R) ** 2)));
+    const tick = (t, amp) => add(t, R * .05 | 0, i => amp * Math.exp(-i / (R * .012)) * rand());
+    compose(tone, kick, tick);
+    let peak = 0;
+    for (const v of b) peak = Math.max(peak, Math.abs(v));
+    if (peak > .8) for (let i = 0; i < n; i++) b[i] *= .8 / peak;
+    return b;
+  }
+  const tracks = [
+    () => track(16, tone => {       // 开局
+      [72,74,76,79,81,79,76,74, 72,76,79,81,84,81,79,76, 74,76,74,72,69,72,74,76, 79,76,74,72,69,67,69,72]
+        .forEach((m, k) => tone(k * .5, m, 1.2, .22));
+      [48,48,53,53,50,50,55,48].forEach((m, k) => tone(k * 2, m, 2.4, .2, [1,.2], .9));
+    }),
+    () => track(12.8, (tone, kick, tick) => {       // 交锋
+      [76,0,79,81,79,76,74,0, 72,74,76,79,76,74,72,0, 76,79,81,84,81,79,76,79, 81,79,76,74,72,74,76,0].forEach((m, k) => {
+        if (m) tone(k * .4, m, .42, .2, [1,.35,.1], .25);
+        tone(k * .4, [45,45,41,43][k >> 3] + (k % 2 ? 12 : 0), .3, .16, [1,.4], .2);
+        if (k % 2 === 0) kick(k * .4, .4); else tick(k * .4, .16);
+      });
+    }),
+    () => track(9.6, (tone, kick, tick) => {       // 决胜
+      for (let k = 0; k < 64; k++) {
+        tone(k * .15, [38,38,39,37][k >> 4], .14, k % 4 === 0 ? .3 : .18, [1,.5,.3], .1);
+        if (k % 8 === 0) kick(k * .15, .55);
+        if (k % 2 === 1) tick(k * .15, .12);
+      }
+      [62,65,69,68, 62,65,70,69].forEach((m, k) => tone(k * 1.2, m, 1.15, .14, [1,.4,.25], 1.2, .25));
+    }),
+    () => track(9.6, (tone, kick, tick) => {       // 胜利
+      [72,72,76,79, 84,79,81,83, 84,0,79,76, 77,79,72,0].forEach((m, k) => { if (m) tone(k * .6, m, .7, .2, [1,.55,.35,.15], .5); });
+      [[48,55,64],[53,60,69],[55,62,71],[48,55,64]].forEach((ch, k) => ch.forEach(m => tone(k * 2.4, m, 2.4, .09, [1,.4,.2], 1.6, .06)));
+      for (let k = 0; k < 16; k++) tick(k * .6, .08);
+    }),
+    () => track(16, tone => {       // 失败
+      [69,67,65,64, 62,64,65,64, 60,62,64,57, 59,56,57,0].forEach((m, k) => { if (m) tone(k, m, 1.5, .2, [1,.15], .8, .08); });
+      [[45,52,60],[41,48,57],[38,45,53],[40,47,56]].forEach((ch, k) => ch.forEach(m => tone(k * 4, m, 4.2, .08, [1,.2], 3, .5)));
+    }),
+    () => track(12, tone => {       // 和棋
+      [79,76,72,74, 76,79,81,76, 77,74,71,72].forEach((m, k) => tone(k, m, 1.8, .2, [1,0,.25,0,.1], .55, .005));
+      [48,45,41,43].forEach((m, k) => tone(k * 3, m, 3.2, .14, [1,.2], 2, .2));
+    }),
+  ];
+
+  let ctx = null, musicBus = null, current = null, want = -1;
+  let musicOn = true, musicVol = .35, ducked = false;
+  const cache = {};
+
+  function buffer(key, gen) {
+    if (!cache[key]) {
+      const data = gen(), b = ctx.createBuffer(1, data.length, R);
+      b.getChannelData(0).set(data);
+      cache[key] = b;
+    }
+    return cache[key];
+  }
+  const level = () => musicOn ? musicVol * (ducked ? .2 : 1) : 0;
+  function setBus() {
+    if (musicBus) musicBus.gain.setTargetAtTime(level(), ctx.currentTime, .05);
+  }
+  function fadeOut(node) {
+    const t = ctx.currentTime;
+    node.gain.gain.cancelScheduledValues(t);
+    node.gain.gain.setValueAtTime(node.gain.gain.value, t);
+    node.gain.gain.linearRampToValueAtTime(0, t + 1);
+    node.source.stop(t + 1.05);
+  }
+  function start() {
+    if (!ctx || !musicOn || want < 0 || (current && current.track === want)) return;
+    if (current) fadeOut(current);
+    const source = ctx.createBufferSource(), gain = ctx.createGain();
+    source.buffer = buffer('t' + want, tracks[want]);
+    source.loop = true;
+    source.connect(gain); gain.connect(musicBus);
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(1, ctx.currentTime + 1);
+    source.start();
+    current = { track: want, source, gain };
+  }
+
+  return {
+    /** 浏览器要求用户点过页面后才能出声。 */
+    unlock() {
+      try {
+        if (!ctx) {
+          ctx = new (window.AudioContext || window.webkitAudioContext)();
+          musicBus = ctx.createGain();
+          musicBus.gain.value = level();
+          musicBus.connect(ctx.destination);
+        }
+        if (ctx.state !== 'running' && !document.hidden) ctx.resume();
+        start();
+      } catch (e) { ctx = null; }
+    },
+    effect(name, volume) {
+      if (!ctx || ctx.state !== 'running') return;
+      const source = ctx.createBufferSource(), gain = ctx.createGain();
+      source.buffer = buffer(name, effects[name]);
+      gain.gain.value = volume;
+      source.connect(gain); gain.connect(ctx.destination);
+      source.start();
+    },
+    play(n) { want = n; start(); },
+    setMusic(on, volume) {
+      musicOn = on; musicVol = volume;
+      if (!on && current) { fadeOut(current); current = null; }
+      setBus(); start();
+    },
+    duck(on) { ducked = on; setBus(); },
+    suspend() { if (ctx) ctx.suspend(); },
+    resume() { if (ctx) ctx.resume(); },
+    /* 供测试检查 */
+    render: { effects, tracks },
+    state: () => ({ context: ctx && ctx.state, track: current ? current.track : -1, want }),
+  };
+})();
+
+</script>
+<script>
+'use strict';
+/* 界面:棋盘绘制与触摸、各种模式、对话框。 */
+
+const LEVELS = ['菜鸟', '学徒', '高手', '专家', '大师'];
+const MODES = ['双人对战', ...LEVELS.map(n => '人机·' + n)];
+const TRACK_NAMES = ['开局', '交锋', '决胜', '胜利结算', '失败结算', '和棋结算'];
+const THEMES = [
+  { name: '木纹', background: '#FFF6E5', board: '#E8C48A', line: '#5B3A1E', tray: '#F1E4CC', active: '#FFD98A', text: '#3E2723' },
+  { name: '深色', background: '#121212', board: '#37474F', line: '#CFD8DC', tray: '#263238', active: '#546E7A', text: '#ECEFF1' },
+  { name: '护眼绿', background: '#E8F5E9', board: '#C5E1A5', line: '#33691E', tray: '#DCEDC8', active: '#FFF59D', text: '#1B5E20' },
+];
+const DEFAULTS = { mode: 0, campaign: false, unlocked: 1, cleared: false, sound: true, soundVol: 100, music: true,
+  musicVol: 35, vibrate: true, theme: 0, bottom: 1, marks: true, coords: true, fly: true, guided: false };
+
+/* ---------- 存储:写不进去时退回内存,页面照常能玩 ---------- */
+const memory = {};
+const store = {
+  get(key, fallback = DEFAULTS[key]) {
+    let v = memory[key];
+    if (v === undefined) {
+      try { const s = localStorage.getItem('jiuziqi.' + key); if (s !== null) v = JSON.parse(s); } catch (e) { /* 忽略 */ }
+    }
+    return v === undefined ? fallback : v;
+  },
+  set(key, value) {
+    memory[key] = value;
+    try { localStorage.setItem('jiuziqi.' + key, JSON.stringify(value)); } catch (e) { /* 忽略 */ }
+  },
+};
+
+/* ---------- 棋盘 ---------- */
+const NONE = -2, FROM_TRAY = -1;
+
+class Board {
+  constructor(canvas, opts = {}) {
+    this.canvas = canvas;
+    this.game = new Game();
+    this.bottomColor = 1;
+    this.locked = false;
+    this.interactive = opts.interactive !== false;
+    this.listener = null;
+    this.lastMove = -1; this.winner = 0;
+    this.hintFrom = this.hintTo = this.hintRemove = -1;
+    this.anim = null; this.banner = null; this.bannerUntil = 0;
+    this.source = NONE; this.dragging = false;
+    this.frame = 0;
+    if (this.interactive) {
+      canvas.addEventListener('pointerdown', e => this.down(e));
+      canvas.addEventListener('pointermove', e => this.move(e));
+      canvas.addEventListener('pointerup', e => this.up(e));
+      canvas.addEventListener('pointercancel', () => this.cancelDrag());
+    }
+    if (window.ResizeObserver) new ResizeObserver(() => this.invalidate()).observe(canvas);
+    else window.addEventListener('resize', () => this.invalidate());
+  }
+
+  invalidate() {
+    if (!this.frame) this.frame = requestAnimationFrame(() => { this.frame = 0; this.draw(); });
+  }
+
+  layout() {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    this.wide = w > h * 1.1;
+    if (this.wide) {
+      const c = this.cell = Math.min(w / 9.2, h / 7), x0 = (w - c * 9.2) / 2;
+      this.left = x0 + c * 1.6; this.top = (h - c * 6) / 2;
+      this.bottomTray = x0 + c * .5; this.topTray = x0 + c * 8.7;
+    } else {
+      const c = this.cell = Math.min(w / 7, h / 9.2), y0 = (h - c * 9.2) / 2;
+      this.left = (w - c * 6) / 2; this.topTray = y0 + c * .5;
+      this.top = y0 + c * 1.6; this.bottomTray = y0 + c * 8.7;
+    }
+  }
+  x(i) { return this.left + this.cell * gridOf(i)[0]; }
+  y(i) { return this.top + this.cell * gridOf(i)[1]; }
+  trayLine(color) { return color === this.bottomColor ? this.bottomTray : this.topTray; }
+  trayX(color, k) { return this.wide ? this.trayLine(color) : this.left - this.cell / 2 + this.cell * 7 / 9 * (k + .5); }
+  trayY(color, k) { return this.wide ? this.top - this.cell / 2 + this.cell * 7 / 9 * (k + .5) : this.trayLine(color); }
+  trayRect(color) {
+    const t = this.trayLine(color), c = this.cell;
+    return this.wide ? [t - c / 2, this.top - c / 2, c, c * 7] : [this.left - c / 2, t - c / 2, c * 7, c];
+  }
+
+  animateMove(from, to) {
+    this.anim = { from, to, start: performance.now() };
+    this.invalidate();
+  }
+  stopAnimation() { this.anim = null; this.invalidate(); }
+  clearHint() { this.hintFrom = this.hintTo = this.hintRemove = -1; this.invalidate(); }
+  showBanner(text) { this.banner = text; this.bannerUntil = performance.now() + 1600; this.invalidate(); }
+
+  rounded(rect, r, color) {
+    const g = this.g, [x, y, w, h] = rect;
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r);
+    g.fillStyle = color; g.fill();
+  }
+  dot(x, y, r, color) {
+    const g = this.g;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = color; g.fill();
+  }
+  ring(x, y, r, color, width) {
+    const g = this.g;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.strokeStyle = color; g.lineWidth = width; g.stroke();
+  }
+  line(x1, y1, x2, y2, color, width) {
+    const g = this.g;
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.strokeStyle = color; g.lineWidth = width; g.stroke();
+  }
+  text(t, x, y, size, color) {
+    const g = this.g;
+    g.font = size + 'px sans-serif'; g.textAlign = 'center'; g.fillStyle = color; g.fillText(t, x, y);
+  }
+  piece(px, py, color) {
+    const g = this.g, c = this.cell, r = c * .34, light = color === 1 ? '#FF8A80' : '#82B1FF';
+    this.dot(px + c / 30, py + c / 18, r, 'rgba(0,0,0,.25)');
+    this.dot(px, py, r, color === 1 ? '#D32F2F' : '#1565C0');
+    this.ring(px, py, r, light, c / 20);
+    if (!store.get('marks')) { this.ring(px, py, r * .65, light, c / 20); return; }
+    g.fillStyle = '#FFF';
+    if (color === 1) {
+      g.beginPath();
+      g.moveTo(px, py - r * .55); g.lineTo(px + r * .5, py + r * .33); g.lineTo(px - r * .5, py + r * .33);
+      g.closePath(); g.fill();
+    } else g.fillRect(px - r * .38, py - r * .38, r * .76, r * .76);
+  }
+  arrow(sx, sy, ex, ey) {
+    const c = this.cell, a = Math.atan2(ey - sy, ex - sx);
+    const tx = ex - Math.cos(a) * c * .45, ty = ey - Math.sin(a) * c * .45, color = 'rgba(142,36,170,.87)';
+    this.line(sx, sy, tx, ty, color, c / 11);
+    for (const side of [-1, 1])
+      this.line(tx, ty, tx - Math.cos(a + side * .5) * c * .3, ty - Math.sin(a + side * .5) * c * .3, color, c / 11);
+  }
+  label(px, py, t) {
+    const c = this.cell, bx = px + c * .33, by = py - c * .33;
+    this.dot(bx, by, c * .2, '#8E24AA');
+    this.text(t, bx, by + c * .1, c * .28, '#FFF');
+  }
+
+  draw() {
+    const cv = this.canvas, w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    const ratio = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * ratio) || cv.height !== Math.round(h * ratio)) {
+      cv.width = Math.round(w * ratio); cv.height = Math.round(h * ratio);
+    }
+    const g = this.g = cv.getContext('2d');
+    g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    g.clearRect(0, 0, w, h);
+    this.layout();
+    const game = this.game, c = this.cell, theme = THEMES[store.get('theme')], now = performance.now();
+    let again = false;
+    this.rounded([this.left - c / 2, this.top - c / 2, c * 7, c * 7], c / 4, theme.board);
+
+    for (let color = 1; color <= 2; color++) {
+      this.rounded(this.trayRect(color), c / 4, game.turn === color && !game.over() ? theme.active : theme.tray);
+      let n = game.inHand[color];
+      if (this.dragging && this.source === FROM_TRAY && color === game.turn) n--;
+      // 正在飞向棋盘的那一子,从备用区的下一个空位出发
+      for (let k = 0; k < n; k++) this.piece(this.trayX(color, k), this.trayY(color, k), color);
+    }
+    for (const m of MILLS) this.line(this.x(m[0]), this.y(m[0]), this.x(m[2]), this.y(m[2]), theme.line, c / 18);
+    for (let i = 0; i < 24; i++) this.dot(this.x(i), this.y(i), c * .1, theme.line);
+    if (store.get('coords'))
+      for (let k = 0; k < 7; k++) {
+        this.text('abcdefg'[k], this.left + c * k, this.top + c * 6.41, c * .2, theme.line);
+        this.text(String(7 - k), this.left - c * .42, this.top + c * k + c * .07, c * .2, theme.line);
+      }
+
+    if (game.removing) {
+      g.globalAlpha = (120 + 135 * Math.abs(Math.sin(Date.now() / 220))) / 255;
+      for (const m of MILLS)
+        if (m.every(p => game.board[p] === game.turn) && (this.lastMove < 0 || m.includes(this.lastMove)))
+          this.line(this.x(m[0]), this.y(m[0]), this.x(m[2]), this.y(m[2]), '#FFC107', c / 4);
+      g.globalAlpha = 1;
+      again = true;
+    }
+
+    const flying = this.anim && now - this.anim.start < 300 ? this.anim : (this.anim = null);
+    for (let i = 0; i < 24; i++) {
+      const x = this.x(i), y = this.y(i);
+      if (game.board[i] && !(this.dragging && this.source === i) && !(flying && flying.to === i))
+        this.piece(x, y, game.board[i]);
+      if (i === this.lastMove && game.board[i]) this.ring(x, y, c * .1, '#FFEB3B', c / 14);
+      if (this.locked || game.over()) continue;
+      if (game.removing && game.canRemove(i)) this.ring(x, y, c * .42, theme.line, c / 12);
+      else if (game.selected === i) this.ring(x, y, c * .42, '#FF8F00', c / 12);
+      else if (game.selected >= 0 && game.canMove(game.selected, i)) this.ring(x, y, c * .3, '#2E7D32', c / 12);
+    }
+
+    const purple = '#8E24AA';
+    if (this.hintFrom >= 0) this.ring(this.x(this.hintFrom), this.y(this.hintFrom), c * .46, purple, c / 14);
+    if (this.hintTo >= 0) {
+      this.ring(this.x(this.hintTo), this.y(this.hintTo), c * .46, purple, c / 14);
+      this.ring(this.x(this.hintTo), this.y(this.hintTo), c * .2, purple, c / 14);
+      if (!game.over()) {
+        const sx = this.hintFrom >= 0 ? this.x(this.hintFrom) : this.trayX(game.turn, 0);
+        const sy = this.hintFrom >= 0 ? this.y(this.hintFrom) : this.trayY(game.turn, 0);
+        this.arrow(sx, sy, this.x(this.hintTo), this.y(this.hintTo));
+        this.label(this.x(this.hintTo), this.y(this.hintTo), '1');
+      }
+    }
+    if (this.hintRemove >= 0) {
+      const r = c * .25, hx = this.x(this.hintRemove), hy = this.y(this.hintRemove);
+      this.label(hx, hy - c * .02, this.hintTo >= 0 ? '2' : '1');
+      this.line(hx - r, hy - r, hx + r, hy + r, purple, c / 10);
+      this.line(hx - r, hy + r, hx + r, hy - r, purple, c / 10);
+    }
+    if (this.winner) {
+      if (Math.floor(Date.now() / 350) % 2 === 0)
+        for (let i = 0; i < 24; i++)
+          if (game.board[i] === this.winner) this.ring(this.x(i), this.y(i), c * .42, '#FFC107', c / 9);
+      again = true;
+    }
+    if (flying && game.board[flying.to]) {
+      const color = game.board[flying.to], t = Math.min(1, (now - flying.start) / 300);
+      const sx = flying.from >= 0 ? this.x(flying.from) : this.trayX(color, game.inHand[color]);
+      const sy = flying.from >= 0 ? this.y(flying.from) : this.trayY(color, game.inHand[color]);
+      this.piece(sx + (this.x(flying.to) - sx) * t, sy + (this.y(flying.to) - sy) * t, color);
+      again = true;
+    }
+    if (this.banner) {
+      if (now < this.bannerUntil) {
+        const cx = this.left + c * 3, cy = this.top + c * 3;
+        this.rounded([cx - c * 1.5, cy - c * .6, c * 3, c * 1.2], c * .3, 'rgba(33,33,33,.87)');
+        this.text(this.banner, cx, cy + c * .25, c * .7, '#FFD54F');
+        again = true;
+      } else this.banner = null;
+    }
+    if (this.dragging) this.piece(this.dragX, this.dragY - c * .3, game.turn);
+    if (again && cv.isConnected) this.invalidate();
+  }
+
+  pointAt(px, py) {
+    let best = NONE, dist = this.cell * .65;
+    for (let i = 0; i < 24; i++) {
+      const d = Math.hypot(px - this.x(i), py - this.y(i));
+      if (d < dist) { dist = d; best = i; }
+    }
+    return best;
+  }
+  dragSource(px, py) {
+    const game = this.game;
+    if (game.removing) return NONE;
+    if (game.inHand[game.turn] > 0) {
+      const [x, y, w, h] = this.trayRect(game.turn);
+      return px >= x && px <= x + w && py >= y && py <= y + h ? FROM_TRAY : NONE;
+    }
+    const i = this.pointAt(px, py);
+    return i >= 0 && game.board[i] === game.turn ? i : NONE;
+  }
+  cancelDrag() { this.dragging = false; this.pressed = false; this.source = NONE; this.invalidate(); }
+  where(e) { const r = this.canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  down(e) {
+    if (e.button > 0 || this.pressed) return;
+    if (this.locked || this.game.over()) return;
+    this.layout();
+    const [px, py] = this.where(e);
+    this.pressed = true; this.pointer = e.pointerId;
+    this.downX = px; this.downY = py; this.dragging = false;
+    this.source = this.dragSource(px, py);
+    try { this.canvas.setPointerCapture(e.pointerId); } catch (x) { /* 忽略 */ }
+  }
+  move(e) {
+    if (!this.pressed || e.pointerId !== this.pointer) return;
+    const [px, py] = this.where(e);
+    if (this.source !== NONE && !this.dragging && Math.hypot(px - this.downX, py - this.downY) > 8) {
+      this.dragging = true;
+      if (this.source >= 0) this.game.selected = this.source;
+    }
+    if (this.dragging) { this.dragX = px; this.dragY = py; this.invalidate(); }
+  }
+  up(e) {
+    if (!this.pressed || e.pointerId !== this.pointer) return;
+    const [px, py] = this.where(e), was = this.dragging;
+    this.cancelDrag();
+    if (this.locked || this.game.over()) return;
+    const i = this.pointAt(px, was ? py - this.cell * .3 : py);
+    if (i >= 0 && !(was && this.game.selected === i)) this.play(i, was);
+  }
+  play(i, dragged) {
+    const game = this.game, wasRemoving = game.removing, color = game.turn, filled = game.count(color);
+    const from = !wasRemoving && game.inHand[color] === 0 ? game.selected : -1;
+    if (!game.tap(i)) return;
+    const placed = !wasRemoving && game.board[i] === color &&
+      (game.count(color) > filled || (from >= 0 && game.board[from] === 0));
+    if (placed) {
+      this.lastMove = i;
+      if (!dragged) this.animateMove(from, i);
+    }
+    this.invalidate();
+    if (this.listener) this.listener(placed, wasRemoving);
+  }
+}
+
+/* ---------- 对话框 ---------- */
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  Object.assign(node, props);
+  node.append(...children.filter(c => c !== null && c !== undefined));
+  return node;
+}
+
+/** buttons: [文字, 回调, 是否保持打开]。返回 {close}。 */
+function modal(title, body, buttons = [['关闭']], options = {}) {
+  const bar = el('div', { className: 'actions' });
+  const box = el('div', { className: 'dialog' }, title ? el('h2', { textContent: title }) : null,
+    el('div', { className: 'body' }, typeof body === 'string' ? el('p', { textContent: body }) : body), bar);
+  const veil = el('div', { className: 'veil' }, box);
+  box.setAttribute('role', 'dialog');
+  const dialog = {
+    close() {
+      if (!veil.isConnected) return;
+      veil.remove();
+      if (options.onClose) options.onClose();
+    },
+  };
+  for (const [label, action, keep] of buttons)
+    bar.append(el('button', { textContent: label, onclick: () => { if (!keep) dialog.close(); if (action) action(); } }));
+  if (options.cancelable !== false) veil.addEventListener('click', e => { if (e.target === veil) dialog.close(); });
+  document.body.append(veil);
+  return dialog;
+}
+const confirmBox = (message, yes) => modal(null, message, [['取消'], ['确定', yes]]);
+
+function choices(title, items, pick, extra = []) {
+  let dialog;
+  const list = el('div', { className: 'list' }, ...items.map(([label, checked], i) =>
+    el('button', { textContent: label, className: checked ? 'checked' : '', onclick: () => { dialog.close(); pick(i); } })));
+  dialog = modal(title, list, [...extra, ['取消']]);
+}
+
+let toastTimer = 0;
+function toast(message) {
+  const node = document.getElementById('toast');
+  node.textContent = message;
+  node.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.classList.remove('show'), 2000);
+}
+
+/* ---------- 后台计算 ---------- */
+let workerURL = null;
+/** 返回 {cancel}。不能开后台线程时改在页面线程里算。 */
+function compute(job, done) {
+  let dead = false, worker = null;
+  const local = () => setTimeout(() => { if (!dead) done(runJob(job)); }, 50);
+  try {
+    if (!workerURL) {
+      const source = document.getElementById('core').textContent +
+        '\nonmessage = e => postMessage(runJob(e.data));';
+      workerURL = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+    }
+    worker = new Worker(workerURL);
+    worker.onmessage = e => { worker.terminate(); if (!dead) done(e.data); };
+    worker.onerror = e => { e.preventDefault(); worker.terminate(); if (!dead) local(); };
+    worker.postMessage(job);
+  } catch (e) { local(); }
+  return { cancel() { dead = true; if (worker) worker.terminate(); } };
+}
+
+/* ---------- 主程序 ---------- */
+const $ = id => document.getElementById(id);
+let board, mode = 0, campaign = false, puzzle = -1;
+let worker = null, hinter = null, thinking = false, generation = 0, hintFor = -1;
+let announced = false, recorded = false, assisted = false, unlockNote = '';
+let playMillis = 0, lastTick = 0, lastStage = -1, jingleUntil = 0, previewing = false, visible = true;
+const timers = new Set();
+
+function later(fn, ms) {
+  const t = setTimeout(() => { timers.delete(t); fn(); }, ms);
+  timers.add(t);
+}
+
+function newGame() {
+  const g = new Game();
+  g.flyAllowed = store.get('fly');
+  return g;
+}
+const vibrate = ms => {
+  try { if (store.get('vibrate') && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* 忽略 */ }
+};
+const sfx = name => { if (store.get('sound')) Sound.effect(name, store.get('soundVol') / 100); };
+function effect(placed, captured) {
+  if (captured) vibrate(60); else if (placed && board.game.removing) vibrate(90);
+  if (captured) sfx('capture'); else if (placed) sfx('place');
+  if (placed && board.game.removing) sfx('mill');
+}
+const applyMusic = () => Sound.setMusic(store.get('music'), store.get('musicVol') / 100);
+
+const aiColor = () => puzzle >= 0 ? 2 : mode === 0 ? 0 : 3 - board.bottomColor;
+
+function stopAi() {
+  generation++;
+  thinking = false;
+  if (worker) worker.cancel();
+  if (hinter) hinter.cancel();
+  worker = hinter = null;
+  timers.forEach(clearTimeout);
+  timers.clear();
+}
+
+function reset() {
+  announced = recorded = assisted = false;
+  playMillis = 0;
+  lastStage = -1;
+  board.lastMove = -1;
+  board.stopAnimation();
+  board.clearHint();
+  board.cancelDrag();
+}
+
+function restart() {
+  if (puzzle >= 0) { startPuzzle(puzzle); return; }
+  stopAi();
+  board.game = newGame();
+  reset();
+  refresh();
+}
+
+function loadGame() {
+  assisted = store.get('assisted', false);
+  playMillis = store.get('playMillis', 0);
+  const text = store.get('game', null);
+  if (!text) return;
+  try {
+    board.game = Game.deserialize(text);
+    board.lastMove = store.get('lastMove', -1);
+    recorded = store.get('recorded', false);
+    announced = board.game.over();
+  } catch (e) { board.game = newGame(); }
+}
+
+function saveGame() {
+  if (puzzle >= 0) return;
+  store.set('playMillis', playMillis);
+  store.set('assisted', assisted);
+  store.set('game', board.game.serialize());
+  store.set('lastMove', board.lastMove);
+  store.set('recorded', recorded);
+}
+
+function tick() {
+  const now = performance.now();
+  if (lastTick > 0) playMillis += now - lastTick;
+  lastTick = visible && !board.game.over() ? now : 0;
+}
+
+function side(color) {
+  const s = color === 1 ? '红方' : '蓝方';
+  if (puzzle >= 0) return s + (color === 1 ? '(你)' : '(守方)');
+  if (mode !== 0) return s + (color === board.bottomColor ? '(你)' : '(' + LEVELS[mode - 1] + ')');
+  return s;
+}
+
+function puzzleFailed() {
+  const g = board.game;
+  if (puzzle < 0) return false;
+  if (g.over()) return g.winner !== 1;
+  return g.turn === 2 && !g.removing && g.turnsBy(1) >= PUZZLES[puzzle][2];
+}
+
+/** 本机玩家视角:1 胜, -1 负, 0 和;同屏双人分出胜负算 1。 */
+function outcome() {
+  const g = board.game;
+  if (puzzleFailed()) return -1;
+  if (g.draw) return 0;
+  if (puzzle >= 0) return 1;
+  if (mode !== 0) return g.winner === board.bottomColor ? 1 : -1;
+  return 1;
+}
+function result() {
+  if (board.game.draw) return '平分秋色';
+  if (puzzle >= 0) return '解题成功!';
+  if (mode === 0) return '恭喜获胜方!';
+  return outcome() > 0 ? '你赢了!' : '这局输了,再试一次。';
+}
+
+function stage() {
+  const g = board.game;
+  if (puzzleFailed()) return 4;
+  if (g.over()) { const o = outcome(); return o > 0 ? 3 : o < 0 ? 4 : 5; }
+  const red = g.count(1) + g.inHand[1], blue = g.count(2) + g.inHand[2];
+  if (Math.min(red, blue) <= 3) return 2;
+  return red < 9 || blue < 9 ? 1 : 0;
+}
+function updateStage() {
+  if (previewing || performance.now() < jingleUntil) return;
+  const next = stage();
+  if (lastStage >= 0 && next > lastStage && board.game.steps() > 0) {
+    if (next === 1) board.showBanner('交锋');
+    else if (next === 2) board.showBanner('决胜');
+  }
+  lastStage = next;
+  Sound.play(next);
+}
+
+function endEffect() {
+  vibrate(250);
+  if (!store.get('sound')) return;
+  jingleUntil = performance.now() + 1900;
+  const o = outcome();
+  Sound.duck(true);
+  setTimeout(() => sfx(o > 0 ? 'win' : o < 0 ? 'lose' : 'end'), 350);
+  setTimeout(() => { Sound.duck(false); updateStage(); }, 2000);
+}
+
+function record() {
+  const g = board.game;
+  unlockNote = '';
+  recorded = true;
+  if (puzzle >= 0) {
+    if (g.winner === 1) store.set('puzzle' + puzzle, true);
+    return;
+  }
+  if (campaign && !assisted && !g.draw && g.winner === board.bottomColor) {
+    if (mode === store.get('unlocked') && mode < LEVELS.length) {
+      store.set('unlocked', mode + 1);
+      unlockNote = '\n\n已解锁第 ' + (mode + 1) + ' 关:' + LEVELS[mode];
+    } else if (mode === LEVELS.length) {
+      store.set('cleared', true);
+      unlockNote = '\n\n恭喜通关!';
+    }
+  }
+  const stats = store.get('stats', {});
+  const key = mode === 0 ? (g.draw ? '0d' : g.winner === 1 ? '0r' : '0b')
+    : mode + (g.draw ? 'd' : g.winner === board.bottomColor ? 'w' : 'l') + (assisted ? 'a' : '');
+  stats[key] = (stats[key] || 0) + 1;
+  store.set('stats', stats);
+}
+
+function refresh() {
+  const g = board.game;
+  $('mode').textContent = puzzle >= 0 ? '残局 ' + (puzzle + 1) : campaign ? '闯关·' + LEVELS[mode - 1] : MODES[mode];
+  const failed = puzzleFailed();
+  board.locked = !g.over() && g.turn === aiColor();
+  const who = side(g.turn);
+  let s;
+  if (failed) s = '步数用完,挑战失败';
+  else if (g.draw) s = g.endReason === 2 ? '和棋(双方同意)' : g.repeated ? '和棋(局面重复 3 次)' : '和棋';
+  else if (g.winner) s = (g.endReason === 1 ? side(3 - g.winner) + '认输,' : '') + side(g.winner) + '获胜!';
+  else if (board.locked) s = who + '思考中…';
+  else if (g.removing) s = who + '成三!请吃掉对方一子';
+  else if (g.inHand[g.turn] > 0) s = who + '落子';
+  else if (g.flying(g.turn)) s = who + '飞子';
+  else s = who + '走子';
+  if (puzzle >= 0 && !g.over() && !failed)
+    s += ' · 还剩 ' + (PUZZLES[puzzle][2] - g.turnsBy(1) + (g.removing ? 1 : 0)) + ' 步';
+  $('status').textContent = s;
+  board.winner = g.winner;
+  board.invalidate();
+  tick();
+  if (g.over() && !recorded) record();
+  saveGame();
+  if (failed && !announced) {
+    announced = true;
+    stopAi();
+    endEffect();
+    modal(s, '', [['看看棋盘'], ['重试', restart]]);
+  } else if (g.over() && !announced) {
+    announced = true;
+    endEffect();
+    const sec = Math.floor(playMillis / 1000);
+    const nextStage = unlockNote.startsWith('\n\n已解锁');
+    const nextPuzzle = puzzle >= 0 && g.winner === 1 && puzzle + 1 < PUZZLES.length;
+    modal(s, result() + '\n\n步数:' + g.steps() + '\n用时:' + Math.floor(sec / 60) + ' 分 ' + sec % 60 + ' 秒' + unlockNote,
+      [['回放', replay], ['看看棋盘'], [nextStage ? '下一关' : nextPuzzle ? '下一题' : '再来一局', () => {
+        if (nextStage) setMode(mode + 1, true);
+        else if (nextPuzzle) startPuzzle(puzzle + 1);
+        else restart();
+      }]]);
+  }
+  updateStage();
+  if (board.locked && !failed && !thinking && visible) think();
+}
+
+function masks() {
+  const g = board.game;
+  let own = 0, opp = 0;
+  for (let i = 0; i < 24; i++) {
+    if (g.board[i] === g.turn) own |= 1 << i;
+    else if (g.board[i] !== 0) opp |= 1 << i;
+  }
+  return { own, opp };
+}
+
+function think() {
+  thinking = true;
+  const gen = generation, g = board.game, start = performance.now(), removing = g.removing;
+  const after = fn => later(() => { if (gen === generation) fn(); }, Math.max(0, 600 - (performance.now() - start)));
+  if (puzzle >= 0) {
+    const job = { type: 'puzzle', kind: 'defend', ...masks(), left: PUZZLES[puzzle][2] - g.turnsBy(1) };
+    worker = compute(job, m => {
+      if (gen !== generation) return;
+      after(() => {
+        if (removing) removeByAi(-1);
+        else if (m >= 0) moveByAi({ from: moveFrom(m), to: moveTo(m), remove: moveRemoved(m) });
+      });
+    });
+    return;
+  }
+  worker = compute({ type: 'ai', save: g.serialize(), level: mode - 1 }, m => {
+    if (gen !== generation) return;
+    after(() => {
+      if (removing) removeByAi(m ? m.remove : -1);
+      else if (m) moveByAi(m);
+    });
+  });
+}
+
+function moveByAi(m) {
+  const g = board.game;
+  if (m.from >= 0) g.selected = m.from;
+  g.tap(m.to);
+  board.lastMove = m.to;
+  board.animateMove(m.from, m.to);
+  effect(true, false);
+  if (g.removing) {
+    board.invalidate();
+    $('status').textContent = side(g.turn) + '成三!';
+    saveGame();
+    const gen = generation;
+    later(() => { if (gen === generation) removeByAi(m.remove); }, 700);
+  } else {
+    thinking = false;
+    refresh();
+  }
+}
+
+function removeByAi(target) {
+  const g = board.game;
+  if (target < 0 || !g.canRemove(target))
+    for (let i = 0; i < 24; i++) if (g.canRemove(i)) { target = i; break; }
+  g.tap(target);
+  effect(false, true);
+  thinking = false;
+  refresh();
+}
+
+function hint() {
+  const g = board.game;
+  if (g.over() || board.locked || hintFor === generation) return;
+  const gen = generation;
+  hintFor = gen;
+  if (puzzle >= 0) {
+    $('status').textContent = '解题中…';
+    const removing = g.removing;
+    const job = { type: 'puzzle', kind: removing ? 'removal' : 'move', ...masks(), left: PUZZLES[puzzle][2] - g.turnsBy(1) };
+    hinter = compute(job, found => {
+      if (gen !== generation) return;
+      board.clearHint();
+      if (found < 0) { toast('这样下去无法按步数取胜,请点“重开”'); refresh(); return; }
+      if (removing) board.hintRemove = found;
+      else {
+        board.hintFrom = moveFrom(found); board.hintTo = moveTo(found); board.hintRemove = moveRemoved(found);
+      }
+      board.invalidate();
+      $('status').textContent = removing ? '提示:吃掉打叉的子' : '提示:按箭头走' + (board.hintRemove >= 0 ? ',再吃掉打叉的子' : '');
+    });
+    return;
+  }
+  if (mode !== 0) assisted = true;
+  $('status').textContent = '大师引擎分析中…';
+  const removing = g.removing, flying = g.flying(g.turn);
+  hinter = compute({ type: 'ai', save: g.serialize(), level: 4, timeScale: .6 }, m => {
+    if (gen !== generation) return;
+    board.clearHint();
+    if (!m) return;
+    board.hintFrom = m.from; board.hintTo = m.to; board.hintRemove = m.remove;
+    board.invalidate();
+    $('status').textContent = removing ? '提示:吃掉打叉的子'
+      : '提示:① ' + (m.from < 0 ? '落子到箭头处' : flying ? '沿箭头飞子' : '沿箭头走子') +
+        (m.remove >= 0 ? ' ② 成三,吃掉打叉的子' : '');
+  });
+}
+
+function undo() {
+  const g = board.game;
+  if (puzzle >= 0) { toast('残局中请用“重开”'); return; }
+  const human = board.bottomColor;
+  if (mode !== 0 && !g.hasHistoryFor(human)) return;
+  stopAi();
+  if (!g.undo()) return;
+  if (mode !== 0) {
+    assisted = true;
+    while (g.turn !== human && g.undo()) { /* 退回到玩家回合 */ }
+  }
+  g.selected = -1;
+  board.lastMove = -1;
+  board.stopAnimation();
+  board.clearHint();
+  board.cancelDrag();
+  announced = false;
+  refresh();
+}
+
+const started = () => board.game.inHand[1] + board.game.inHand[2] < 18 && !board.game.over();
+
+function setMode(which, asCampaign) {
+  mode = which;
+  campaign = asCampaign;
+  store.set('mode', mode);
+  store.set('campaign', campaign);
+  restart();
+}
+
+function chooseMode() {
+  if (puzzle >= 0) exitPuzzle();
+  const items = [...MODES, '闯关模式'].map((n, i) => [n, campaign ? i === MODES.length : i === mode]);
+  choices('选择模式(切换后重新开局)', items, i => {
+    if (i === MODES.length) chooseStage();
+    else if (i !== mode || campaign) setMode(i, false);
+  });
+}
+
+function chooseStage() {
+  const unlocked = store.get('unlocked'), cleared = store.get('cleared');
+  choices('闯关:赢了解锁下一关(悔棋或提示后不计)', LEVELS.map((n, i) =>
+    ['第 ' + (i + 1) + ' 关 ' + n + (i + 1 > unlocked ? '(未解锁)' : '') + (i + 1 < unlocked || cleared ? ' ✓' : ''), false]),
+  i => { if (i + 1 > unlocked) toast('先通过上一关'); else setMode(i + 1, true); });
+}
+
+function swapColors() {
+  if (puzzle >= 0) { toast('残局中不能换色'); return; }
+  const swap = () => {
+    board.bottomColor = 3 - board.bottomColor;
+    store.set('bottom', board.bottomColor);
+    if (mode !== 0) restart(); else board.invalidate();
+  };
+  if (mode !== 0 && started()) confirmBox('交换颜色后将重新开局,继续吗?', swap); else swap();
+}
+
+function puzzleMenu() {
+  const items = PUZZLES.map((p, i) =>
+    ['第 ' + (i + 1) + ' 题:' + p[2] + ' 步取胜' + (store.get('puzzle' + i, false) ? ' ✓' : ''), i === puzzle]);
+  choices('残局挑战(红方先走)', items, startPuzzle, puzzle >= 0 ? [['退出残局', exitPuzzle]] : []);
+}
+
+function startPuzzle(index) {
+  if (puzzle < 0) saveGame();
+  stopAi();
+  puzzle = index;
+  board.game = createPuzzle(index);
+  board.bottomColor = 1;
+  reset();
+  refresh();
+}
+
+function exitPuzzle() {
+  stopAi();
+  puzzle = -1;
+  board.bottomColor = store.get('bottom');
+  board.game = newGame();
+  reset();
+  loadGame();
+  refresh();
+}
+
+function askRestart() {
+  if (puzzle >= 0) restart(); else confirmBox('确定重新开始吗?', restart);
+}
+
+function resign() {
+  if (puzzle >= 0) { toast('残局中请用“重开”或退出'); return; }
+  const g = board.game;
+  if (g.over()) return;
+  const loser = mode !== 0 ? board.bottomColor : g.turn;
+  confirmBox(side(loser) + '确定认输吗?', () => {
+    if (g !== board.game || g.over()) return;
+    stopAi();
+    board.stopAnimation();
+    board.clearHint();
+    g.resign(loser);
+    refresh();
+  });
+}
+
+function offerDraw() {
+  if (puzzle >= 0) { toast('残局中不能求和'); return; }
+  const g = board.game;
+  if (g.over()) return;
+  const agree = () => {
+    if (g !== board.game) return;
+    stopAi();
+    g.agreeDraw();
+    refresh();
+  };
+  if (mode === 0) confirmBox('双方都同意和棋吗?', agree);
+  else if (g.turn === aiColor()) toast('请在轮到你时提议');
+  else {
+    const ai = aiColor();
+    if (g.inHand[1] + g.inHand[2] > 0 || g.count(ai) > g.count(3 - ai)) toast(LEVELS[mode - 1] + '不同意和棋');
+    else confirmBox('向电脑提议和棋?', agree);
+  }
+}
+
+function showRecord() {
+  const list = notation(board.game);
+  if (!list.length) { toast('还没有走棋'); return; }
+  const text = list.map((s, i) => (i + 1) + '. ' + s).join('\n');
+  const area = el('textarea', { value: text, readOnly: true, rows: 12 });
+  const copy = () => {
+    const fallback = () => {
+      area.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { /* 忽略 */ }
+      toast(ok ? '已复制' : '请长按文字手动复制');
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('已复制'), fallback);
+    else fallback();
+  };
+  modal('棋谱(x 表示吃子)', area, [['复制', copy, true], ['关闭']]);
+}
+
+function replay() {
+  const source = board.game;
+  if (!source.steps()) { toast('还没有走棋'); return; }
+  const snapshot = Game.deserialize(source.serialize()), total = snapshot.steps();
+  const canvas = el('canvas', { className: 'mini' }), label = el('p', { className: 'center' });
+  const view = new Board(canvas, { interactive: false });
+  view.locked = true;
+  view.bottomColor = board.bottomColor;
+  let at = 0, timer = 0;
+  const show = () => {
+    const g = snapshot.frame(at);
+    g.removing = false;
+    view.lastMove = -1;
+    if (at > 0) {
+      const before = snapshot.frame(at - 1);
+      for (let i = 0; i < 24; i++) if (g.board[i] && before.board[i] !== g.board[i]) view.lastMove = i;
+    }
+    view.game = g;
+    view.invalidate();
+    label.textContent = '第 ' + at + ' / ' + total + ' 步';
+  };
+  const stop = () => clearInterval(timer);
+  const step = to => () => { stop(); at = Math.max(0, Math.min(total, to())); show(); };
+  const play = () => {
+    stop();
+    if (at >= total) at = 0;
+    show();
+    timer = setInterval(() => { if (at >= total) stop(); else { at++; show(); } }, 700);
+  };
+  const bar = el('div', { className: 'row' }, ...[['开头', step(() => 0)], ['上一步', step(() => at - 1)],
+    ['下一步', step(() => at + 1)], ['播放', play]].map(([t, f]) => el('button', { textContent: t, onclick: f })));
+  modal('对局回放', el('div', {}, label, canvas, bar), [['关闭']], { onClose: stop });
+  show();
+}
+
+const PAGES = [
+  ['1/4 落子', '双方各 9 枚棋子,红方先手,轮流放到空点上。可以点击点位,也可以从备用区拖过去。'],
+  ['2/4 成三吃子', '三子沿直线相连即“成三”(金色连线),可以吃掉对方一子。对方成三中的子受保护,除非他的子全在成三中。'],
+  ['3/4 走子', '18 枚子落完后,每次把一枚己方棋子沿线移到相邻空点。图中绿圈是可走的位置。'],
+  ['4/4 飞子与胜负', '只剩 3 子时可以飞到任意空点。让对方少于 3 子,或无路可走,即获胜。'],
+];
+function tutorial(page) {
+  const canvas = el('canvas', { className: 'mini' });
+  const view = new Board(canvas, { interactive: false });
+  const g = view.game;
+  view.locked = true;
+  const put = (color, points) => points.forEach(p => { g.board[p] = color; });
+  if (page === 0) { put(1, [0, 4]); put(2, [9]); g.inHand = [0, 7, 8]; }
+  else if (page === 1) { put(1, [0, 1, 2]); put(2, [9, 12]); g.inHand = [0, 6, 7]; g.removing = true; view.lastMove = 2; }
+  else if (page === 2) { put(1, [1, 4, 14, 19]); put(2, [9, 6, 12, 21]); g.inHand = [0, 0, 0]; g.selected = 1; view.locked = false; }
+  else { put(1, [0, 10, 20]); put(2, [3, 5, 9, 15, 17]); g.inHand = [0, 0, 0]; g.selected = 20; view.locked = false; }
+  const buttons = page < 3 ? [['跳过'], ['下一步', () => tutorial(page + 1)]] : [['开始对局']];
+  modal(PAGES[page][0], el('div', {}, el('p', { textContent: PAGES[page][1] }), canvas), buttons, { cancelable: false });
+  view.invalidate();
+}
+
+function rules() {
+  modal('规则 (v1.07)', '1. 红方先手,双方轮流落子,每人 9 枚。可点击点位,或从己方一侧拖动棋子过去。\n\n' +
+    '2. 三子沿直线相连为“成三”,可点击吃掉对方一子。成三中的子受保护,除非对方所有子都在成三中。\n\n' +
+    '3. 子落完后,每次沿线移动一格(点选或拖动)。只剩 3 子时可飞到任意空位。\n\n' +
+    '4. 对方少于 3 子或无法移动时获胜。连续各走 50 步无吃子,或同一局面出现 3 次,判和。\n\n' +
+    '5. 人机模式中你执下侧棋子;想让电脑先手,点“换色”。\n\n' +
+    '6. 闯关按难度逐关解锁;残局须在限定步数内取胜。飞子规则可在设置中关闭。', [['知道了']]);
+}
+
+function showStats() {
+  const s = store.get('stats', {}), n = k => s[k] || 0;
+  let t = '双人对战:红胜 ' + n('0r') + '  蓝胜 ' + n('0b') + '  和 ' + n('0d');
+  const line = (i, a) => MODES[i] + ':胜 ' + n(i + 'w' + a) + '  负 ' + n(i + 'l' + a) + '  和 ' + n(i + 'd' + a);
+  for (let i = 1; i < MODES.length; i++) t += '\n\n' + line(i, '');
+  t += '\n\n用过悔棋或提示的人机对局(单独计):';
+  for (let i = 1; i < MODES.length; i++) t += '\n' + line(i, 'a');
+  modal('战绩统计', t, [['清零', () => confirmBox('确定清空全部战绩吗?', () => store.set('stats', {}))], ['关闭']]);
+}
+
+function previewMusic() {
+  previewing = true;
+  Sound.duck(false);
+  const list = el('div', { className: 'list' }, ...TRACK_NAMES.map((n, i) => el('button', {
+    textContent: n,
+    onclick: e => {
+      for (const b of list.children) b.className = '';
+      e.target.className = 'checked';
+      if (!store.get('music')) toast('请先打开背景音乐');
+      Sound.play(i);
+    },
+  })));
+  modal('音乐试听', list, [['关闭']], { onClose: () => { previewing = false; updateStage(); } });
+}
+
+function applyTheme() {
+  const t = THEMES[store.get('theme')], root = document.documentElement.style;
+  root.setProperty('--background', t.background);
+  root.setProperty('--text', t.text);
+  board.invalidate();
+}
+
+function settings() {
+  let dialog;
+  const toggle = (label, key, changed) => el('label', {}, el('input', {
+    type: 'checkbox', checked: store.get(key),
+    onchange: e => { store.set(key, e.target.checked); if (changed) changed(e.target.checked); },
+  }), ' ' + label);
+  const slider = (key, changed, done) => {
+    const input = el('input', { type: 'range', min: 0, max: 100, value: store.get(key) });
+    input.oninput = () => { store.set(key, Number(input.value)); if (changed) changed(); };
+    if (done) input.onchange = done;
+    return input;
+  };
+  const button = (label, action) => el('button', { textContent: label, onclick: action });
+  const theme = button('主题:' + THEMES[store.get('theme')].name + '(点击切换)', () => {
+    store.set('theme', (store.get('theme') + 1) % THEMES.length);
+    theme.textContent = '主题:' + THEMES[store.get('theme')].name + '(点击切换)';
+    applyTheme();
+  });
+  const body = el('div', { className: 'settings' },
+    el('div', { className: 'sound' }, toggle('对局音效', 'sound'), slider('soundVol', null, () => sfx('place'))),
+    el('div', { className: 'sound' }, toggle('背景音乐', 'music', applyMusic), slider('musicVol', applyMusic)),
+    toggle('震动反馈(苹果设备不支持)', 'vibrate', () => vibrate(40)),
+    toggle('棋子图案(红三角、蓝方块)', 'marks', () => board.invalidate()),
+    toggle('棋盘坐标', 'coords', () => board.invalidate()),
+    toggle('剩 3 子可以飞子', 'fly', on => {
+      if (puzzle < 0 && board.game.steps() === 0) board.game.flyAllowed = on;
+      else toast('飞子规则从下一局生效');
+    }),
+    button('音乐试听', previewMusic),
+    button('战绩统计', showStats),
+    theme,
+    button('新手引导', () => { dialog.close(); tutorial(0); }),
+    button('规则', rules));
+  dialog = modal('设置', body);
+}
+
+function boot() {
+  board = new Board($('board'));
+  board.bottomColor = store.get('bottom');
+  mode = Math.max(0, Math.min(MODES.length - 1, store.get('mode')));
+  campaign = store.get('campaign') && mode > 0;
+  board.game = newGame();
+  board.listener = (placed, captured) => {
+    generation++;
+    if (hinter) hinter.cancel();
+    board.clearHint();
+    effect(placed, captured);
+    refresh();
+  };
+  const actions = { mode: chooseMode, swap: swapColors, puzzle: puzzleMenu, undo, hint, restart: askRestart,
+    resign, draw: offerDraw, replay, record: showRecord, settings };
+  for (const [id, action] of Object.entries(actions)) $(id).onclick = action;
+  const unlock = () => Sound.unlock();
+  document.addEventListener('pointerdown', unlock, true);
+  document.addEventListener('click', unlock, true);
+  document.addEventListener('keydown', unlock, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      tick();
+      visible = false;
+      lastTick = 0;
+      stopAi();
+      board.stopAnimation();
+      board.clearHint();
+      board.cancelDrag();
+      saveGame();
+      Sound.suspend();
+    } else {
+      visible = true;
+      lastTick = 0;
+      Sound.resume();
+      refresh();
+    }
+  });
+  window.addEventListener('pagehide', () => { tick(); saveGame(); });
+  loadGame();
+  applyTheme();
+  applyMusic();
+  refresh();
+  if (!store.get('guided')) {
+    store.set('guided', true);
+    tutorial(0);
+  }
+}
+
+boot();
+
+</script>
+</body>
+</html>
