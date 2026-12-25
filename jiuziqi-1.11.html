@@ -3269,8 +3269,24 @@ function boot() {
   };
 
   board.onEditorTap = pt => {
-    if (editorTool === 'clear') board.game.board.fill(0);
-    else board.game.board[pt] = Number(editorTool);
+    const g = board.game;
+    const oldColor = g.board[pt];
+    const newColor = editorTool === 'clear' ? 0 : Number(editorTool);
+    if (editorTool === 'clear') {
+      for (let color = 1; color <= 2; color++)
+        g.inHand[color] = Math.min(9, g.inHand[color] + g.count(color));
+      g.board.fill(0);
+    } else if (oldColor !== newColor) {
+      if (newColor !== 0 && g.inHand[newColor] <= 0) {
+        toast((newColor === 1 ? '红' : '蓝') + '方没有可放置的备用棋子');
+        return;
+      }
+      if (oldColor !== 0) g.inHand[oldColor] = Math.min(9, g.inHand[oldColor] + 1);
+      if (newColor !== 0) g.inHand[newColor]--;
+      g.board[pt] = newColor;
+    }
+    $('edRedHand').value = g.inHand[1];
+    $('edBlueHand').value = g.inHand[2];
     validateEditorBoard();
     board.invalidate();
   };
@@ -3342,7 +3358,12 @@ function boot() {
     btn.onclick = () => {
       const t = btn.dataset.tool;
       if (t === 'clear') {
-        board.game.board.fill(0);
+        const g = board.game;
+        for (let color = 1; color <= 2; color++)
+          g.inHand[color] = Math.min(9, g.inHand[color] + g.count(color));
+        g.board.fill(0);
+        $('edRedHand').value = g.inHand[1];
+        $('edBlueHand').value = g.inHand[2];
         validateEditorBoard();
         board.invalidate();
         return;
