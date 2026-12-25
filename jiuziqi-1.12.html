@@ -1479,7 +1479,7 @@ class Board {
     this.shakeUntil = performance.now() + 85;
     this.invalidate();
   }
-  stopAnimation() { this.anim=null;this.captureAnim=null;this.returning=null;this.shakeUntil=0;this.invalidate(); }
+  stopAnimation() { const done=this.returning&&this.returning.done;this.anim=null;this.captureAnim=null;this.returning=null;this.shakeUntil=0;this.invalidate();if(done)done(); }
   clearHint() { this.hintFrom = this.hintTo = this.hintRemove = -1; this.invalidate(); }
   showBanner(text) { this.banner = text; this.bannerUntil = performance.now() + 1500; this.invalidate(); }
 
