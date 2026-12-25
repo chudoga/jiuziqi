@@ -314,6 +314,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
  #editorPanelSlot{grid-column:2;grid-row:3;align-self:end}
  .editor-footer{grid-column:1/3;grid-row:4}
 }
+
+#playSetup{align-self:center!important;margin:auto!important;width:min(560px,100%)!important}
+@media(min-width:521px){.editor-howto p{max-height:none;overflow:visible}}
 </style>
 </head>
 <body>
@@ -331,7 +334,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   <div class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
     <div class="editor-dialog-head"><b id="editorTitle">摆棋</b><span>设置完成后返回主页面</span></div>
     <div id="editorStageSlot"></div>
-    <div class="editor-howto"><b>怎么摆</b><p>默认红方先摆。每成功放下一枚棋子，自动切换到另一方；也可以用“红先 / 黑先”指定下一枚棋子的颜色。选择“擦除”后，点击棋盘上的棋子可将它放回棋盒；点击棋盒中的棋子则将它计为已被吃。无论放置还是擦除，双方待摆棋子数量差距都不能超过 1。点击完成保存局面，点击取消放弃本次摆棋。</p></div>
+    <div class="editor-howto"><b>摆局说明</b><p>点击棋盘空点放子，红黑自动交替；可用“红先 / 黑先”指定下一方。选择“擦除”后点击棋子即可移除。双方待摆数量差最多为 1。完成保存，取消恢复原局。</p></div>
     <div id="editorPanelSlot"><div class="editor-box" id="editorPanel">
       <div class="editor-tools" id="editorTools"><button data-tool="auto" class="selected" type="button">自动交替</button><button data-tool="0" type="button">擦除</button><button data-tool="clear" type="button">清空棋盘</button></div>
       <div class="turn-buttons"><button id="edRedFirst" class="selected" type="button">红先</button><button id="edBlackFirst" type="button">黑先</button></div>
