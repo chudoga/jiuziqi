@@ -176,7 +176,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 #app{height:100dvh;max-width:none;padding:6px;display:grid;grid-template-columns:64px minmax(190px,.78fr) minmax(0,1.55fr) minmax(230px,.9fr);grid-template-rows:54px minmax(0,1fr);gap:7px;overflow:hidden}
 #leftNav{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:3px 0;min-width:0}.nav-button{writing-mode:horizontal-tb!important;white-space:normal!important;min-height:42px;width:100%;padding:5px 2px!important;border:0!important;box-shadow:none!important;background:transparent!important;border-radius:8px;font-size:11px!important;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--text)}.nav-button::before{content:attr(data-icon);font-size:17px;line-height:18px}.nav-button.active{background:var(--active)!important}.nav-bottom{margin-top:auto}
-#homeToolbar{grid-column:2/5;grid-row:1;position:relative;min-width:0;display:flex;align-items:center}#buttons{width:100%;min-width:0}#buttons .row{width:100%;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;margin:0}#buttons .row button{min-width:0;min-height:42px;padding:3px 1px!important;border:0!important;box-shadow:none!important;background:transparent!important;border-radius:8px;font-size:0!important;display:flex;align-items:center;justify-content:center;gap:4px;color:var(--text)}#buttons .row button::before{content:attr(data-icon);font-size:17px;line-height:20px}#buttons .row button::after{content:attr(data-short);font-size:11px;line-height:14px;white-space:nowrap}#buttons .row button:hover,#leftNav button:hover{background:var(--active)!important}#aiRedBtn::before,#edRedFirst::before{color:#c62828}#aiBlackBtn::before,#edBlackFirst::before{color:#242424}
+#homeToolbar{grid-column:2/5;grid-row:1;position:relative;min-width:0;display:flex;align-items:center}#buttons{width:100%;min-width:0}#buttons .row{width:100%;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;margin:0}#buttons .row button{min-width:0;min-height:42px;padding:3px 1px!important;border:0!important;box-shadow:none!important;background:transparent!important;border-radius:8px;font-size:0!important;display:flex;align-items:center;justify-content:center;gap:4px;color:var(--text)}#buttons .row button::before{content:attr(data-icon);font-size:17px;line-height:20px}#buttons .row button::after{content:attr(data-short);font-size:11px;line-height:14px;white-space:nowrap}#buttons .row button:hover,#leftNav button:hover{background:var(--active)!important;border:1px solid var(--accent)!important;outline:1px solid var(--accent)!important;outline-offset:-1px;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent)}#buttons .row button.selected,#buttons .row button[aria-pressed="true"]{background:var(--active)!important;border:1px solid var(--accent)!important;color:var(--accent)!important;box-shadow:inset 0 0 0 1px var(--accent)}#buttons .row button:focus-visible,#leftNav button:focus-visible{outline:2px solid var(--accent)!important;outline-offset:1px}#aiRedBtn::before,#edRedFirst::before{color:#c62828}#aiBlackBtn::before,#edBlackFirst::before{color:#242424}
 #layoutPanel{position:absolute;right:0;top:49px;z-index:100;width:min(300px,calc(100vw - 78px));box-shadow:0 8px 28px #0003}
 #analysisSide{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;overflow:hidden}#notationSection{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}#notationSection .move-table{flex:1;min-height:80px;overflow:auto}#chartSection{display:flex;flex-direction:column;flex:0 0 34%;min-height:110px;overflow:hidden}#evalChartBox{height:100%;min-height:70px;flex:1}
 #mainArea{grid-column:3;grid-row:2;min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px;position:relative}#top{display:none!important}#status2{display:none!important}#stage{flex:1;min-height:0;min-width:0;position:relative;border-radius:10px;overflow:hidden}
@@ -1863,7 +1863,7 @@ function compute(job, done, progress) {
 }
 
 const $ = id => document.getElementById(id);
-let board, mode = 0, campaign = false, puzzle = -1, aiSide = 0;
+let board, mode = 0, campaign = false, puzzle = -1, aiSide = 0, aiMask = 0;
 let playKind='ai',playDifficulty=5,playColor='random',gamePageActive=false,playNotationVisible=true;
 let worker = null, hinter = null, thinking = false, generation = 0, hintFor = -1;
 let announced = false, recorded = false, assisted = false, unlockNote = '';
@@ -1905,7 +1905,7 @@ function effect(placed, captured) {
   if (placed && board.game.removing) sfx('mill');
 }
 const applyMusic = () => Sound.setMusic(store.get('music'), store.get('musicVol') / 100);
-const aiColor = () => puzzle >= 0 ? 2 : mode === 0 ? 0 : aiSide;
+const aiColor = () => puzzle >= 0 ? 2 : (aiMask & (1 << (board.game.turn - 1))) ? board.game.turn : 0;
 
 function stopAi() {
   generation++;
@@ -1994,7 +1994,8 @@ function tick() {
 function side(color) {
   const s = color === 1 ? '红方' : '黑方';
   if (puzzle >= 0) return s + (color === 1 ? '(你)' : '(守方)');
-  if (mode !== 0) return s + (color !== aiSide ? '(你)' : '(' + LEVELS[mode - 1] + ')');
+  if (aiMask === 3) return s + '(大师)';
+  if (aiMask) return color === aiSide ? s + '(大师)' : s + '(你)';
   return s;
 }
 
@@ -2010,7 +2011,8 @@ function outcome() {
   if (puzzleFailed()) return -1;
   if (g.draw) return 0;
   if (puzzle >= 0) return 1;
-  if (mode !== 0) return g.winner === 3-aiSide ? 1 : -1;
+  if (aiMask === 3) return 0;
+  if (aiMask) return g.winner === 3-aiSide ? 1 : -1;
   return 1;
 }
 function result() {
@@ -2601,7 +2603,7 @@ function openFenDialog(action='both'){
   modal(action==='share'?'分享当前局面':action==='import'?'导入局面':'FEN 导入与分享',box,actions);
 }
 
-function applyLayoutSettings(){const align=store.get('boardAlign','center'),showChart=store.get('showChart',true),showEngine=store.get('showEngine',true),showNotation=store.get('showNotation',true);setPanelSwitch('layoutEngineToggle',showEngine);setPanelSwitch('layoutChartToggle',showChart);setPanelSwitch('layoutNotationToggle',showNotation);document.querySelectorAll('[data-board-align]').forEach(b=>b.classList.toggle('selected',b.dataset.boardAlign===align));$('chartSection').hidden=!showChart;$('notationSection').hidden=!showNotation;$('pane-engine').hidden=!showEngine;if(!showEngine&&liveAnalyze)toggleLiveAnalyze(false);else if(showEngine&&!liveAnalyze&&board&&!board.editorMode)toggleLiveAnalyze(true);if(board)board.invalidate();drawEvalChart();}
+function applyLayoutSettings(){const align=store.get('boardAlign','center'),showChart=store.get('showChart',true),showEngine=store.get('showEngine',true),showNotation=store.get('showNotation',true);setPanelSwitch('layoutEngineToggle',showEngine);setPanelSwitch('layoutChartToggle',showChart);setPanelSwitch('layoutNotationToggle',showNotation);document.querySelectorAll('[data-board-align]').forEach(b=>b.classList.toggle('selected',b.dataset.boardAlign===align));$('chartSection').hidden=!showChart;$('notationSection').hidden=!showNotation;$('pane-engine').hidden=!showEngine;if(!showEngine&&liveAnalyze)toggleLiveAnalyze(false);if(board)board.invalidate();drawEvalChart();}
 function setPanelSwitch(id,on){const b=$(id);if(!b)return;b.setAttribute('aria-checked',String(!!on));b.title=on?'点击关闭':'点击开启';}
 function togglePanel(key){store.set(key,!store.get(key,true));applyLayoutSettings();}
 function switchTab(tabName){$('panelWrap').classList.remove('collapsed');$('analysisPanelBtn').classList.toggle('active',tabName==='analysis'||tabName==='control');drawEvalChart();}
@@ -2776,7 +2778,7 @@ function undo() {
   const human = 3-aiSide;
   const before = g.steps();
   let changed = false;
-  if (mode !== 0 && !mainLineSave) {
+  if (aiMask && aiMask !== 3 && !mainLineSave) {
     // 人机模式：撤销 AI 应答以及此前玩家的完整着法（成三与吃子作为同一回合）。
     assisted = true;
     while (g.steps() > 0) {
@@ -2814,7 +2816,7 @@ function setMode(which, asCampaign) {
   restart();
 }
 
-function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();stopAi();mode=LEVELS.length;campaign=false;aiSide=color;board.bottomColor=3-color;store.set('mode',mode);store.set('campaign',false);store.set('bottom',board.bottomColor);refresh();toast('大师 AI 执'+(color===1?'红':'黑')+'；当前局面保留');}
+function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();stopAi();aiMask^=(1<<(color-1));mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;store.set('mode',mode);store.set('campaign',false);$('aiRedBtn').classList.toggle('selected',!!(aiMask&1));$('aiBlackBtn').classList.toggle('selected',!!(aiMask&2));$('aiRedBtn').setAttribute('aria-pressed',String(!!(aiMask&1)));$('aiBlackBtn').setAttribute('aria-pressed',String(!!(aiMask&2)));refresh();toast(aiMask===3?'大师 AI 对战大师 AI':aiMask===1?'大师 AI 执红；黑方由你执棋':aiMask===2?'大师 AI 执黑；红方由你执棋':'已切换为本地双人；当前局面保留');}
 function chooseColor(then) {
   choices('选择先后手', [['执红(先手)', board.bottomColor === 1], ['执黑(后手)', board.bottomColor === 2]], i => {
     board.bottomColor = i + 1;
@@ -3343,7 +3345,7 @@ function decorateButton(button){
   if(button.id==='openEditorBtn'){button.setAttribute('aria-label','摆局');}
   if(button.id==='analysisModeBtn')button.title='显示或隐藏棋盘上的分析箭头';
   if(button.closest('#buttons')){
-    const home={restart:['新局','新局'],aiRedBtn:['引擎执红','引擎执红'],aiBlackBtn:['引擎执黑','引擎执黑'],analysisModeBtn:['分析','分析模式'],flipBtn:['翻转','翻转'],importFenBtn:['导入','导入'],shareUrlBtn:['分享','分享'],openEditorBtn:['摆局','摆局'],layoutToggleBtn:['布局','布局']}[button.id];
+    const home={restart:['新局','新局'],aiRedBtn:['引擎执红','引擎执红'],aiBlackBtn:['引擎执黑','引擎执黑'],analysisModeBtn:['分析模式','分析模式'],flipBtn:['翻转','翻转'],importFenBtn:['导入','导入'],shareUrlBtn:['分享','分享'],openEditorBtn:['摆局','摆局'],layoutToggleBtn:['布局','布局']}[button.id];
     button.dataset.full=home?home[1]:label;
     button.dataset.short=home?home[0]:label;
   }
@@ -3351,8 +3353,8 @@ function decorateButton(button){
 }
 function openPlayPage(){$('playPage').hidden=false;$('playSetup').hidden=false;$('playGame').hidden=true;selectPlayKind('ai');}
 function selectPlayKind(kind){playKind=kind;$('playKindAI').classList.toggle('selected',kind==='ai');$('playKindLocal').classList.toggle('selected',kind==='local');$('aiSetupOptions').hidden=kind!=='ai';$('localSetupOptions').hidden=kind!=='local';}
-function startPlayGame(){stopAi();puzzle=-1;campaign=false;mainLineSave=null;activeStep=-1;branchOriginStep=-1;board.game=newGame();board.lastMove=-1;board.bottomColor=1;if(playKind==='ai'){mode=playDifficulty;const human=playColor==='random'?(Math.random()<.5?1:2):playColor==='red'?1:2;aiSide=3-human;board.bottomColor=human;$('playTitle').textContent='人机对弈 · '+LEVELS[mode-1];}else{mode=0;aiSide=0;board.bottomColor=1;$('playTitle').textContent='本地双人';}store.set('mode',mode);store.set('bottom',board.bottomColor);store.set('campaign',false);reset();gamePageActive=true;$('playSetup').hidden=true;$('playGame').hidden=false;$('stageHomePlaceholder').before($('stage'));$('playBoardSlot').append($('stage'));$('notationHomePlaceholder').before($('notationSection'));$('playNotationSlot').append($('notationSection'));$('notationSection').hidden=false;$('playNotationPanel').hidden=false;playNotationVisible=true;$('playNotationToggle').textContent='隐藏';$('playPage').hidden=false;$('openingOverlay').hidden=false;setTimeout(()=>{$('openingOverlay').hidden=true;board.invalidate();refresh();},1450);}
-function returnHomeFromPlay(){if(mainLineSave)exitBranch();if(gamePageActive){stopAi();gamePageActive=false;mode=0;aiSide=0;campaign=false;store.set('mode',0);store.set('campaign',false);$('mainArea').insertBefore($('stage'),$('status2'));$('analysisSide').insertBefore($('notationSection'),$('chartSection'));board.invalidate();applyLayoutSettings();}$('playPage').hidden=true;$('openingOverlay').hidden=true;$('analysisPanelBtn').classList.add('active');refresh();}
+function startPlayGame(){stopAi();puzzle=-1;campaign=false;mainLineSave=null;activeStep=-1;branchOriginStep=-1;board.game=newGame();board.lastMove=-1;board.bottomColor=1;if(playKind==='ai'){mode=playDifficulty;const human=playColor==='random'?(Math.random()<.5?1:2):playColor==='red'?1:2;aiSide=3-human;board.bottomColor=human;$('playTitle').textContent='人机对弈 · '+LEVELS[mode-1];}else{mode=0;aiSide=0;aiMask=0;board.bottomColor=1;$('playTitle').textContent='本地双人';}store.set('mode',mode);store.set('bottom',board.bottomColor);store.set('campaign',false);reset();gamePageActive=true;$('playSetup').hidden=true;$('playGame').hidden=false;$('stageHomePlaceholder').before($('stage'));$('playBoardSlot').append($('stage'));$('notationHomePlaceholder').before($('notationSection'));$('playNotationSlot').append($('notationSection'));$('notationSection').hidden=false;$('playNotationPanel').hidden=false;playNotationVisible=true;$('playNotationToggle').textContent='隐藏';$('playPage').hidden=false;$('openingOverlay').hidden=false;setTimeout(()=>{$('openingOverlay').hidden=true;board.invalidate();refresh();},1450);}
+function returnHomeFromPlay(){if(mainLineSave)exitBranch();if(gamePageActive){stopAi();gamePageActive=false;mode=0;aiSide=0;aiMask=0;campaign=false;store.set('mode',0);store.set('campaign',false);$('mainArea').insertBefore($('stage'),$('status2'));$('analysisSide').insertBefore($('notationSection'),$('chartSection'));board.invalidate();applyLayoutSettings();}$('playPage').hidden=true;$('openingOverlay').hidden=true;$('analysisPanelBtn').classList.add('active');refresh();}
 function showPlayOptions(){const body=el('div',{className:'grid'},el('button',{textContent:'重新开始本局',onclick:()=>{stopAi();board.game=newGame();reset();refresh();}}),el('button',{textContent:'切换棋谱显示',onclick:()=>{$('playNotationToggle').click();}}),el('button',{textContent:'返回对弈设置',onclick:()=>{stopAi();gamePageActive=false;$('mainArea').insertBefore($('stage'),$('status2'));$('analysisSide').insertBefore($('notationSection'),$('chartSection'));$('playGame').hidden=true;$('playSetup').hidden=false;}}),el('button',{textContent:'返回分析主页',onclick:returnHomeFromPlay}));modal('对弈选项',body,[['关闭']]);}
 
 function boot() {
@@ -3370,7 +3372,7 @@ function boot() {
   board = new Board($('board'));
   store.set('boardAlign','center');
   board.bottomColor = store.get('bottom');
-  mode = 0;aiSide=0;campaign=false;store.set('mode',0);store.set('campaign',false);
+  mode = 0;aiSide=0;aiMask=0;campaign=false;store.set('mode',0);store.set('campaign',false);
   campaign = store.get('campaign') && mode > 0;
   board.game = newGame();
   researchMode = { active: false, phase: 'inactive' };
@@ -3400,7 +3402,6 @@ function boot() {
   $('analysisPanelBtn').onclick=()=>{returnHomeFromPlay();$('analysisPanelBtn').classList.add('active');};$('modeBtn').onclick=openPlayPage;$('puzzleBtn').onclick=puzzleMenu;$('pendingBtn').onclick=openMenu;$('settingsBtn').onclick=settings;$('aiRedBtn').onclick=()=>setMasterAiColor(1);$('aiBlackBtn').onclick=()=>setMasterAiColor(2);$('flipBtn').onclick=swapColors;
 
   $('analysisModeBtn').onclick = () => toggleAnalysisMode();
-  $('engSwitchBtn').onclick = () => toggleLiveAnalyze();
   $('shareUrlBtn').onclick=()=>openFenDialog('share');
   $('importFenBtn').onclick=()=>openFenDialog('import');
   $('exitBranchBtn').onclick=exitBranch;
@@ -3505,7 +3506,6 @@ function boot() {
   applyTheme();
   applyMusic();
   refresh();
-  if(store.get('showEngine',true))toggleLiveAnalyze(true);
   if (false && !store.get('guided')) {
     store.set('guided', true);
     tutorial(0);
