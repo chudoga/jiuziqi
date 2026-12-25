@@ -110,6 +110,7 @@ function compute(job, done, progress) {
     worker.onmessage = e => {
       if ('progress' in e.data) { if (!dead && progress) progress(e.data.progress); return; }
       worker.terminate();
+      if (e.data && e.data.error) { if (!dead) local(); return; }
       if (!dead) done(e.data.result);
     };
     worker.onerror = e => { e.preventDefault(); worker.terminate(); if (!dead) local(); };
