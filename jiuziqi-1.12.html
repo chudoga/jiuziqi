@@ -3218,6 +3218,10 @@ function boot() {
     const g = board.game;
     const oldColor = g.board[pt];
     const newColor = editorTool === 'clear' ? 0 : Number(editorTool);
+    const nextHand=[0,g.inHand[1],g.inHand[2]];
+    if(editorTool==='clear'){for(let color=1;color<=2;color++)nextHand[color]+=g.count(color);}
+    else if(oldColor!==newColor){if(oldColor!==0)nextHand[oldColor]++;if(newColor!==0)nextHand[newColor]--;}
+    if(Math.abs(nextHand[1]-nextHand[2])>1){toast('操作会使双方待摆棋子数量相差超过 1，已阻止本次修改');return;}
     if (editorTool === 'clear') {
       for (let color = 1; color <= 2; color++)
         g.inHand[color] = Math.min(9, g.inHand[color] + g.count(color));
@@ -3303,6 +3307,8 @@ function boot() {
       const t = btn.dataset.tool;
       if (t === 'clear') {
         const g = board.game;
+        const nextHand=[0,g.inHand[1]+g.count(1),g.inHand[2]+g.count(2)];
+        if(Math.abs(nextHand[1]-nextHand[2])>1){toast('清空后双方待摆数量差距会超过 1，已阻止操作');return;}
         for (let color = 1; color <= 2; color++)
           g.inHand[color] = Math.min(9, g.inHand[color] + g.count(color));
         g.board.fill(0);
