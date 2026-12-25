@@ -160,7 +160,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 #app{display:grid;grid-template-columns:66px minmax(0,1fr) minmax(245px,310px);grid-template-rows:minmax(0,1fr);gap:9px;max-width:1500px;padding:8px}
 #leftNav{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:8px;min-width:0;padding:4px 0}.nav-button{min-height:54px;padding:8px 3px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;letter-spacing:2px;font-size:13px;font-weight:650;border-radius:9px}.nav-button.active{background:#5D4037;color:#fff;border-color:#5D4037}.nav-menu{margin-top:auto}
-#mainArea{grid-column:2;grid-row:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:5px}#top{flex:none;text-align:center}#status{font-size:16px;min-height:22px}#buttons{flex:none}#buttons .row{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin:0}#buttons .row button{min-width:0;min-height:38px;padding:5px 2px;font-size:12px;white-space:nowrap;overflow:hidden}#buttons button[data-icon]{font-size:0!important}#buttons button[data-icon]::before{font-size:13px;margin:0 3px 0 0}#buttons button[data-icon]::after{font-size:12px;content:attr(data-full)}
+#mainArea{position:relative;grid-column:2;grid-row:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:5px}#top{flex:none;text-align:center}#status{font-size:16px;min-height:22px}#buttons{flex:none}#buttons .row{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin:0}#buttons .row button{min-width:0;min-height:38px;padding:5px 2px;font-size:12px;white-space:nowrap;overflow:hidden}#buttons button[data-icon]{font-size:0!important}#buttons button[data-icon]::before{font-size:13px;margin:0 3px 0 0}#buttons button[data-icon]::after{font-size:12px;content:attr(data-full)}
 #stage{flex:1;min-height:0;min-width:0;position:relative;border-radius:10px;overflow:hidden}#side{grid-column:3;grid-row:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:9px;overflow:hidden}#panelWrap{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:9px}#pane-control{display:none}.pane{display:flex;flex-direction:column;gap:6px;min-height:0}#pane-engine{flex:1;min-height:130px}#pane-engine[hidden],#chartSection[hidden],#notationSection[hidden]{display:none!important}.panel-title{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;padding:3px 2px;flex:none}.panel-title span{font-size:11px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.engine-header{padding:5px 7px}.pv-list{min-height:75px}#chartSection{display:flex;flex-direction:column;gap:5px;flex:none}#evalChartBox{height:88px;flex:none}#notationSection{display:flex;flex-direction:column;flex:1;min-height:100px}.move-table{min-height:80px}
 #layoutPanel{position:absolute;right:8px;top:52px;z-index:15;width:min(300px,calc(100vw - 90px));box-shadow:0 8px 28px rgba(0,0,0,.18)}.layout-panel .panel-toggles{display:flex;flex-direction:column;gap:8px}.panel-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:30px}.panel-toggle-row span{font-size:13px}.switch{appearance:none;-webkit-appearance:none;width:42px;height:24px;border:0;border-radius:20px;background:#aaa;position:relative;cursor:pointer;flex:none;transition:background .18s}.switch::after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0004;transition:transform .18s}.switch[aria-checked="true"]{background:#2E7D32}.switch[aria-checked="true"]::after{transform:translateX(18px)}
 #bar{position:absolute;z-index:5;display:block;pointer-events:none;left:0;top:0;transform:none;width:10px}#bar[hidden]{display:none!important}#barbox{position:absolute;inset:0;width:10px;height:100%;min-height:0;border-radius:3px;background:#242424;overflow:hidden;box-shadow:inset 0 0 2px #0008}#barred{position:absolute;left:0;bottom:0;width:100%;height:50%;background:#C62828;transition:height .35s ease}#barlabel{display:none}
@@ -3262,8 +3262,9 @@ function decorateButton(button){
   if(button.id==='openEditorBtn'){button.setAttribute('aria-label','摆局');}
   if(button.id==='analysisModeBtn')button.title='显示或隐藏棋盘上的分析箭头';
   if(button.closest('#buttons')){
-    const home={undo:['悔棋','悔棋'],hint:['提示','提示'],restart:['新局','新局'],drawerToggle:['面板','面板控制'],menu:['菜单','菜单']}[button.id];
-    if(home){button.dataset.short=home[0];button.dataset.full=home[1];}
+    const home={restart:['新局','新局'],aiRedBtn:['引擎红','引擎执红'],aiBlackBtn:['引擎黑','引擎执黑'],analysisModeBtn:['分析','分析模式'],flipBtn:['翻转','翻转'],importFenBtn:['导入','导入'],shareUrlBtn:['分享','分享'],openEditorBtn:['摆局','摆局'],layoutToggleBtn:['布局','布局']}[button.id];
+    button.dataset.full=home?home[1]:label;
+    button.dataset.short=home?home[0]:label;
   }
   button.dataset.iconDone='1';
 }
@@ -3301,17 +3302,6 @@ function boot() {
   for (const [id, action] of Object.entries(actions)) $(id).onclick = action;
 
   $('analysisPanelBtn').onclick=()=>switchTab('analysis');$('modeBtn').onclick=chooseMode;$('aiRedBtn').onclick=()=>setMasterAiColor(1);$('aiBlackBtn').onclick=()=>setMasterAiColor(2);$('flipBtn').onclick=swapColors;
-  $('drawerToggle').title='展开或收起侧边面板';
-  $('drawerToggle').title='展开或收起侧边面板';
-  $('drawerToggle').onclick = () => {
-    const wrap = $('panelWrap');
-    drawerState = (drawerState + 1) % 4;
-    wrap.classList.remove('half', 'full', 'collapsed');
-    if (drawerState === 1) wrap.classList.add('half');
-    else if (drawerState === 2) wrap.classList.add('full');
-    else if (drawerState === 3) wrap.classList.add('collapsed');
-    drawEvalChart();
-  };
 
   $('analysisModeBtn').onclick = () => toggleAnalysisMode();
   $('engSwitchBtn').onclick = () => toggleLiveAnalyze();
