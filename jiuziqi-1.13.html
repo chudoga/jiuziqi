@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="九子棋 1.13：人机对弈、专业引擎分析、棋谱复盘、研究分支、局面编辑与完整存档。">
 <meta name="application-name" content="九子棋 1.13">
+<meta name="theme-color" content="#FFF6E5">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/board-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/board-icon.svg">
 <title>九子棋 1.13 · 专业对弈与研究系统版</title>
 <style>
 :root { --background: #FFF6E5; --text: #3E2723; --panel: rgba(255,255,255,0.78); --panel-solid: #FFFDF8; --border: rgba(91,58,30,0.2); --accent: #D84315; --muted: rgba(0,0,0,.58); color-scheme: light; }
@@ -180,8 +184,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 #playPage{position:fixed;inset:0;z-index:200;background:var(--background);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow:auto}#playPage[hidden],#playSetup[hidden],#playGame[hidden],#openingOverlay[hidden]{display:none!important}.play-card{width:min(560px,100%);background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:clamp(16px,4vw,28px);display:flex;flex-direction:column;gap:18px;box-shadow:0 12px 36px #0002}.play-heading,.play-game-header{display:flex;align-items:center;justify-content:space-between;gap:12px}.play-heading h1{font-size:22px;margin:0;flex:1;text-align:center}.play-section{display:flex;flex-direction:column;gap:9px}.play-section>b{font-size:14px}.choice-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.choice-row button,.choice{min-height:42px;border:1px solid var(--border);border-radius:10px;background:var(--panel-solid);font-size:14px}.choice-row button.selected,.choice.selected{background:var(--active);border-color:var(--accent);font-weight:700}.difficulty-row{grid-template-columns:repeat(5,minmax(0,1fr))}.difficulty-row button{font-size:12px;padding:4px 2px}.muted{font-size:12px;opacity:.65;margin:0}.play-start{min-height:48px;font-size:17px;font-weight:700;background:var(--accent);color:white;border:0;border-radius:12px}
 #playGame{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;gap:8px}.play-game-header{flex:none;min-height:40px}.play-game-header strong{font-size:17px}#playStatus{text-align:center;font-size:14px;font-weight:650;min-height:22px;flex:none}#playGameGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,280px);gap:10px;flex:1;min-height:0;width:min(1250px,100%);margin:0 auto}#playBoardSlot{min-width:0;min-height:0;display:flex}#playBoardSlot #stage{width:100%;height:100%;min-height:0}#playNotationPanel{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--panel);border-radius:10px;padding:8px;overflow:hidden}#playNotationSlot{flex:1;min-height:0;overflow:auto}#playNotationSlot #notationSection{height:100%;min-height:0}#playNotationSlot #notationSection .move-table{max-height:none}.play-actions{display:flex;justify-content:center;gap:10px;padding:5px}.play-actions button{min-width:90px;min-height:40px}
 #openingOverlay{position:fixed;inset:0;z-index:220;background:#120e0bdc;display:grid;place-items:center;animation:openingFade 1.5s ease both}.opening-word{font-size:clamp(48px,12vw,100px);font-weight:900;letter-spacing:.25em;color:#f8dfaa;text-shadow:0 0 30px #ffb74d;animation:openingScale 1.35s ease both}@keyframes openingFade{0%,75%{opacity:1}100%{opacity:0}}@keyframes openingScale{0%{transform:scale(.35);opacity:0}20%{transform:scale(1.12);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.4);opacity:0}}
-@media(max-width:900px){#app{grid-template-columns:54px minmax(0,1fr);grid-template-rows:48px minmax(0,1fr) minmax(130px,28vh)}#leftNav{grid-column:1;grid-row:1/4}#homeToolbar{grid-column:2;grid-row:1}#analysisSide{grid-column:2;grid-row:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:6px}#notationSection{grid-column:1;grid-row:1}#chartSection{grid-column:2;grid-row:1;min-height:0;flex:none}#mainArea{grid-column:2;grid-row:2}#side{display:none}#buttons .row{gap:1px}#buttons .row button::before{font-size:15px}#buttons .row button::after{font-size:9px}}
-@media(max-width:580px){#app{grid-template-columns:44px minmax(0,1fr);grid-template-rows:42px minmax(0,1fr) minmax(118px,27vh);gap:4px;padding:4px}.nav-button{min-height:38px;font-size:10px!important}.nav-button::before{font-size:15px}#buttons .row button::after{content:none}#buttons .row button::before{font-size:16px}#playGameGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(100px,24vh)}#playNotationPanel{min-height:0}.play-actions button{min-width:0;flex:1}.play-card{gap:14px}}
+@media(max-width:900px){#app{grid-template-columns:54px minmax(0,1fr);grid-template-rows:46px minmax(0,1fr) minmax(100px,19vh) minmax(88px,17vh)}#leftNav{grid-column:1;grid-row:1/5}#homeToolbar{grid-column:2;grid-row:1}#analysisSide{grid-column:2;grid-row:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:6px}#notationSection{grid-column:1;grid-row:1}#chartSection{grid-column:2;grid-row:1;min-height:0;flex:none}#mainArea{grid-column:2;grid-row:2}#side{grid-column:2;grid-row:4;display:flex;min-height:0;padding:4px}#pane-engine{min-height:0}#pvList{max-height:80px}#buttons .row{gap:1px}#buttons .row button::before{font-size:15px}#buttons .row button::after{font-size:9px}}
+@media(max-width:580px){#app{grid-template-columns:44px minmax(0,1fr);grid-template-rows:40px minmax(0,1fr) minmax(90px,18vh) minmax(80px,16vh);gap:4px;padding:4px}.nav-button{min-height:38px;font-size:10px!important}.nav-button::before{font-size:15px}#buttons .row button::after{content:none}#buttons .row button::before{font-size:16px}#playGameGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(100px,24vh)}#playNotationPanel{min-height:0}.play-actions button{min-width:0;flex:1}.play-card{gap:14px}}
 @media(orientation:landscape) and (max-height:560px){#app{grid-template-rows:42px minmax(0,1fr)}#analysisSide{gap:4px}#chartSection{flex-basis:30%;min-height:70px}#buttons .row button{min-height:34px}#playPage{padding:5px}#playGameGrid{grid-template-columns:minmax(0,1fr) 230px}}
 </style>
 </head>
@@ -192,7 +196,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 <div id="layoutPanel" class="layout-panel" hidden><div class="layout-panel-head"><b>布局</b><button id="layoutResetBtn">恢复默认</button></div><div class="layout-position"><span>棋盘位置</span><button data-board-align="left">靠左</button><button data-board-align="center">居中</button><button data-board-align="right">靠右</button></div><b style="font-size:12px;margin-top:3px;">显示的面板</b><div class="panel-toggles"><div class="panel-toggle-row"><span>引擎</span><button id="layoutEngineToggle" class="switch" type="button" role="switch" aria-checked="true"></button></div><div class="panel-toggle-row"><span>局势图</span><button id="layoutChartToggle" class="switch" type="button" role="switch" aria-checked="true"></button></div><div class="panel-toggle-row"><span>棋谱</span><button id="layoutNotationToggle" class="switch" type="button" role="switch" aria-checked="true"></button></div></div></div></header>
 <aside id="analysisSide"><div id="notationHomePlaceholder" hidden></div><section id="notationSection" class="panel-section"><div class="panel-title"><b>棋谱</b><span>点击棋步可定位</span></div><div class="move-table" id="moveTable"></div></section><section id="chartSection" class="panel-section"><div class="panel-title"><b>局势图</b><span id="reviewSummary">走棋后自动生成局势曲线</span></div><div id="evalChartBox"><canvas id="evalChart"></canvas><div id="chartTip"></div></div></section></aside>
 <main id="mainArea"><div id="top"><div id="status"></div><div id="notice"></div><div id="info"></div></div><div id="stageHomePlaceholder" hidden></div><div id="stage"><canvas id="board"></canvas><div id="bar" hidden><div id="barbox"><div id="barred"></div></div><span id="barlabel">均势</span></div></div><div id="status2" hidden></div></main>
-<aside id="side" aria-label="引擎面板"><div id="researchBanner" hidden></div><div id="editorPanelPlaceholder" hidden></div><div id="panelWrap"><div class="pane" id="pane-control"><div class="branch-bar" id="branchBanner" hidden><span id="branchLabel">推演分支</span><button id="exitBranchBtn">返回</button></div></div><section class="pane active" id="pane-engine"><div class="panel-title"><b>引擎</b><span id="engMeta">大师 AI 待命</span></div><div class="engine-header"><span>大师 AI · Top 3</span><button id="engSwitchBtn">运行中 · 暂停</button></div><div class="pv-list" id="pvList"><div style="font-size:12px;opacity:.65;text-align:center;padding:16px 8px;">实时显示大师 AI 的 Top 3 候选着法、评估分数与变例。</div></div></section></div></aside></div>
+<aside id="side" aria-label="引擎面板"><div id="researchBanner" hidden><b id="researchSummary"></b><span id="researchCounts"></span><button id="researchReturnBtn" hidden></button></div><div id="editorPanelPlaceholder" hidden></div><div id="panelWrap"><div class="pane" id="pane-control"><div class="branch-bar" id="branchBanner" hidden><span id="branchLabel">推演分支</span><button id="exitBranchBtn">返回</button></div></div><section class="pane active" id="pane-engine"><div class="panel-title"><b>引擎</b><span id="engMeta">大师 AI 待命</span></div><div class="engine-header"><span>大师 AI · Top 3</span><button id="engSwitchBtn">运行中 · 暂停</button></div><div class="pv-list" id="pvList"><div style="font-size:12px;opacity:.65;text-align:center;padding:16px 8px;">实时显示大师 AI 的 Top 3 候选着法、评估分数与变例。</div></div></section></div></aside></div>
 <div id="playPage" hidden><section id="playSetup" class="play-card"><div class="play-heading"><button id="playSetupBack">返回</button><h1>对弈设置</h1></div><div class="play-section"><b>选择对弈方式</b><div class="choice-row"><button id="playKindAI" class="choice selected">人机对弈</button><button id="playKindLocal" class="choice">本地双人</button></div></div><div id="aiSetupOptions"><div class="play-section"><b>难度等级</b><div class="choice-row difficulty-row"><button data-level="1">菜鸟</button><button data-level="2">学徒</button><button data-level="3">高手</button><button data-level="4">专家</button><button data-level="5" class="selected">大师</button></div></div><div class="play-section"><b>执子选择</b><div class="choice-row"><button data-color="red">红</button><button data-color="random" class="selected">随机</button><button data-color="black">黑</button></div><p class="muted">选择你执哪一方棋子。</p></div></div><div id="localSetupOptions" hidden><p class="muted">两位玩家轮流操作同一设备，红方先手。</p></div><button id="playStartBtn" class="play-start">下棋</button></section>
 <section id="playGame" hidden><header class="play-game-header"><button id="playBackBtn">返回主页</button><strong id="playTitle">对弈</strong><button id="playOptionsBtn">选项</button></header><div id="playStatus"></div><div id="playGameGrid"><div id="playBoardSlot"></div><aside id="playNotationPanel"><div class="panel-title"><b>棋谱</b><button id="playNotationToggle">隐藏</button></div><div id="playNotationSlot"></div></aside></div><div class="play-actions"><button id="playUndoBtn">悔棋</button><button id="playHintBtn">提示</button><button id="playResignBtn">认输</button></div></section><div id="openingOverlay" hidden><div class="opening-word">开局</div></div></div>
 <div id="editorVeil" hidden>
@@ -1992,7 +1996,7 @@ function record() {
   }
   const stats = store.get('stats', {});
   const key = mode === 0 ? (g.draw ? '0d' : g.winner === 1 ? '0r' : '0b')
-    : mode + (g.draw ? 'd' : g.winner === board.bottomColor ? 'w' : 'l') + (assisted ? 'a' : '');
+    : mode + (g.draw ? 'd' : g.winner === 3-aiSide ? 'w' : 'l') + (assisted ? 'a' : '');
   stats[key] = (stats[key] || 0) + 1;
   store.set('stats', stats);
   checkGameAwards(g);
@@ -2264,6 +2268,8 @@ function updateNotationTable() {
 }
 
 function jumpToStep(stepIdx) {
+  toast('棋谱历史回放请使用菜单中的回放功能');
+  return;
   const base = mainLineSave ? Game.deserialize(mainLineSave) : board.game;
   if (stepIdx < 0 || stepIdx > base.steps()) return;
   stopAi();
@@ -2778,7 +2784,7 @@ function puzzleMenu() {
       }));
     });
   }
-  dialog = modal('残局挑战(红方先走)', list, [...(puzzle >= 0 ? [['退出残局', exitPuzzle]] : []), ['取消']]);
+  dialog = modal('棋谱库 · 残局挑战(红方先走)', list, [...(puzzle >= 0 ? [['退出残局', exitPuzzle]] : []), ['取消']]);
 }
 
 function startPuzzle(index) {
@@ -3131,7 +3137,7 @@ const PAGES = [
   ['1/4 落子', '双方各 9 枚棋子,红方先手,轮流放到空点上。可以点击点位,也可以从备用区拖过去。'],
   ['2/4 成三吃子', '三子沿直线相连即“成三”(金色连线),可以吃掉对方一子。对方成三中的子受保护,除非他的子全在成三中。'],
   ['3/4 走子', '18 枚子落完后,每次把一枚己方棋子沿线移到相邻空点。图中绿圈是可走的位置。'],
-  ['4/4 飞子与专业分析', '只剩 3 子时可飞到任意空点。1.13 提供实时 Multi-PV 分析、局势评估曲线、研究分支与完整存档。'],
+  ['4/4 飞子与专业分析', '只剩 3 子时可飞到任意空点。1.13 提供实时 Multi-PV 分析、局势评估曲线与棋谱复盘。'],
 ];
 function tutorial(page) {
   const canvas = el('canvas', { className: 'mini' });
@@ -3279,6 +3285,7 @@ function boot() {
   const buttonObserver=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('button'))decorateButton(n);if(n.querySelectorAll)n.querySelectorAll('button').forEach(decorateButton);} )));
   buttonObserver.observe(document.body,{childList:true,subtree:true});
   board = new Board($('board'));
+  store.set('boardAlign','center');
   board.bottomColor = store.get('bottom');
   mode = 0;aiSide=0;campaign=false;store.set('mode',0);store.set('campaign',false);
   campaign = store.get('campaign') && mode > 0;
@@ -3410,6 +3417,7 @@ function boot() {
   });
   window.addEventListener('pagehide', () => { tick(); saveGame(); });
   loadGame();
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
   setInterval(runClock, 200);
   applyTheme();
   applyMusic();
