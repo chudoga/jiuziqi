@@ -106,8 +106,9 @@ button.active-tab { background: #5D4037; color: #FFF; border-color: #5D4037; fon
 .editor-box[hidden] { display: none !important; }
 .editor-box { display:flex; flex-direction:column; gap:7px; padding:12px; background:var(--panel-solid);
   border-radius:12px; border:1px solid var(--border); font-size:13px; }
-.editor-box:not([hidden]) { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(560px,calc(100vw - 24px));
-  max-height:min(90dvh,850px); overflow-y:auto; z-index:1000; box-shadow:0 0 0 100vmax rgba(0,0,0,.52),0 16px 48px rgba(0,0,0,.32); overscroll-beavior:contain; }
+.editor-box:not([hidden]) { position:relative; left:auto; top:auto; transform:none; width:100%;
+  max-height:min(62vh,620px); overflow-y:auto; z-index:2; box-shadow:none; overscroll-behavior:contain; }
+@media (orientation:portrait){#panelWrap:has(.editor-box:not([hidden])){max-height:56vh!important;}}
 .editor-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .editor-tools button.selected { background: #8E24AA; color: #FFF; border-color: #8E24AA; font-weight: 600; }
 .editor-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
