@@ -260,6 +260,51 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
  #playGameGrid{grid-template-columns:minmax(0,1fr) 220px}
  #playNotationPanel>.play-actions button{min-height:34px}
 }
+
+/* v1.14.2 interface refinements */
+#playPage{align-items:stretch!important;justify-content:center!important;padding:12px!important;overflow:hidden!important}
+#playGame{width:min(1440px,100%)!important;height:100%!important;margin:0 auto!important}
+#playGameGrid{width:100%!important;max-width:none!important;grid-template-columns:minmax(0,1fr) 260px!important;gap:8px!important;margin:0!important}
+#playNotationPanel{margin-right:auto!important}
+#playNotationPanel>.play-actions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;padding:7px 0 0!important;border-top:1px solid var(--border)}
+#playNotationPanel>.play-actions button{min-width:0!important;width:100%!important;min-height:44px!important;padding:5px 2px!important;font-size:12px!important;border-radius:9px!important}
+#playStatus{margin-bottom:2px}
+#playNotationSlot{min-height:0!important;overflow-y:auto!important}
+#editorVeil{padding:0!important;align-items:stretch!important;justify-content:stretch!important}
+.editor-dialog{width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;border:0!important;padding:10px 14px!important;overflow:hidden!important;display:grid!important;grid-template-columns:minmax(0,1fr) 270px!important;grid-template-rows:auto minmax(0,1fr) auto!important;gap:8px 14px!important}
+.editor-dialog-head{grid-column:1/3;grid-row:1}
+#editorStageSlot{grid-column:1;grid-row:2;min-width:0;min-height:0;display:flex}
+#editorStageSlot #stage{width:100%!important;height:100%!important;min-height:0!important;flex:1!important}
+.editor-howto{grid-column:2;grid-row:2;align-self:start;padding:8px!important}
+.editor-howto p{font-size:12px!important;line-height:1.5!important}
+#editorPanelSlot{grid-column:2;grid-row:2;align-self:end;min-width:0}
+#editorPanel{padding:8px 0!important}
+.editor-tools{grid-template-columns:1fr 1fr 1fr!important}
+.editor-footer{grid-column:1/3;grid-row:3;justify-content:flex-end}
+.puzzle-page-head{height:54px;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--border);flex:none}
+.puzzle-page-head strong{font-size:18px}.puzzle-page-head span{margin-left:auto;font-size:12px;opacity:.65}
+#puzzlePage{position:fixed;inset:0;z-index:250;background:var(--background);display:flex;flex-direction:column;overflow:auto;padding:0 12px 16px}
+#puzzlePage[hidden]{display:none!important}
+.puzzle-cards{flex:1;overflow:auto;max-width:1400px;width:100%;margin:0 auto}
+.puzzle-level{margin:12px 0 20px}.puzzle-level h2{font-size:15px;margin:8px 2px}
+.puzzle-level-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.puzzle-card{display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+.puzzle-card>b{font-size:13px;align-self:flex-start}.puzzle-card>span{font-size:11px;opacity:.7}
+.puzzle-preview{width:100%;max-width:240px;height:auto;aspect-ratio:240/190;background:#f6e3c5;border-radius:8px}
+.puzzle-card>button{width:100%;min-height:34px;background:var(--accent);color:white;border:0;border-radius:8px}
+@media(max-width:760px){
+ #playPage{padding:6px!important}#playGameGrid{grid-template-columns:minmax(0,1fr) minmax(170px,34vw)!important;gap:5px!important}
+ #playNotationPanel{padding:5px}#playNotationPanel>.play-actions{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important}
+ #playNotationPanel>.play-actions button{font-size:10px!important;min-height:38px!important}
+ .editor-dialog{grid-template-columns:minmax(0,1fr) 210px!important;padding:7px!important;gap:6px!important}
+}
+@media(max-width:520px){
+ #playGameGrid{grid-template-columns:minmax(0,1fr) 145px!important}
+ #playNotationPanel>.play-actions button{font-size:9px!important;padding:3px 1px!important}
+ .editor-dialog{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto auto auto!important;overflow:auto!important}
+ #editorStageSlot{grid-column:1;grid-row:2}.editor-howto{grid-column:1;grid-row:3}
+ #editorPanelSlot{grid-column:1;grid-row:4}.editor-footer{grid-column:1;grid-row:5}
+}
 </style>
 </head>
 <body>
@@ -269,9 +314,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 <div id="layoutPanel" class="layout-panel" hidden><div class="layout-panel-head"><b>布局</b><button id="layoutResetBtn">恢复默认</button></div><div class="layout-position"><span>棋盘位置</span><button data-board-align="left">靠左</button><button data-board-align="center">居中</button><button data-board-align="right">靠右</button></div><b style="font-size:12px;margin-top:3px;">显示的面板</b><div class="panel-toggles"><div class="panel-toggle-row"><span>引擎</span><button id="layoutEngineToggle" class="switch" type="button" role="switch" aria-checked="true"></button></div><div class="panel-toggle-row"><span>局势图</span><button id="layoutChartToggle" class="switch" type="button" role="switch" aria-checked="true"></button></div><div class="panel-toggle-row"><span>棋谱</span><button id="layoutNotationToggle" class="switch" type="button" role="switch" aria-checked="true"></button></div></div></div></header>
 <aside id="analysisSide"><div id="notationHomePlaceholder" hidden></div><section id="notationSection" class="panel-section"><div class="panel-title"><b>棋谱</b><span>点击棋步可定位</span><button id="notationReturnBtn" hidden onclick="exitBranch()">返回最新局面</button></div><div class="move-table" id="moveTable"></div></section><section id="chartSection" class="panel-section"><div class="panel-title"><b>局势图</b><span id="reviewSummary">走棋后自动生成局势曲线</span></div><div id="evalChartBox"><canvas id="evalChart"></canvas><div id="chartTip"></div></div></section></aside>
 <main id="mainArea"><div id="top"><div id="status"></div><div id="notice"></div><div id="info"></div></div><div id="stageHomePlaceholder" hidden></div><div id="stage"><canvas id="board"></canvas><div id="bar" hidden><div id="barbox"><div id="barred"></div></div><span id="barlabel">均势</span></div></div><div id="status2" hidden></div></main>
-<aside id="side" aria-label="引擎面板"><div id="researchBanner" hidden><b id="researchSummary"></b><span id="researchCounts"></span><button id="researchReturnBtn" hidden></button></div><div id="editorPanelPlaceholder" hidden></div><div id="panelWrap"><div class="pane" id="pane-control"><div class="branch-bar" id="branchBanner" hidden><span id="branchLabel"></span><button id="exitBranchBtn">返回</button></div></div><section class="pane active" id="pane-engine"><div class="panel-title"><b>引擎</b><span id="engMeta">大师 AI 待命</span></div><div class="engine-header"><span>大师 AI · Top 3 实时分析</span></div><div class="pv-list" id="pvList"><div style="font-size:12px;opacity:.65;text-align:center;padding:16px 8px;">实时显示大师 AI 的 Top 3 候选着法、评估分数与变例。</div></div></section></div></aside></div>
+<aside id="side" aria-label="引擎面板"><div id="researchBanner" hidden><b id="researchSummary"></b><span id="researchCounts"></span><button id="researchReturnBtn" hidden></button></div><div id="editorPanelPlaceholder" hidden></div><div id="panelWrap"><div class="pane" id="pane-control"><div class="branch-bar" id="branchBanner" hidden><span id="branchLabel"></span><button id="exitBranchBtn">返回</button></div></div><section class="pane active" id="pane-engine"><div class="panel-title"><b>引擎</b><span id="engMeta">待命</span></div><div class="engine-header"><span>Top 3 候选着法</span></div><div class="pv-list" id="pvList"><div style="font-size:12px;opacity:.65;text-align:center;padding:16px 8px;">等待实时分析…</div></div></section></div></aside></div>
 <div id="playPage" hidden><section id="playSetup" class="play-card"><div class="play-heading"><button id="playSetupBack">返回</button><h1>对弈设置</h1></div><div class="play-section"><b>选择对弈方式</b><div class="choice-row"><button id="playKindAI" class="choice selected">人机对弈</button><button id="playKindLocal" class="choice">本地双人</button></div></div><div id="aiSetupOptions"><div class="play-section"><b>难度等级</b><div class="choice-row difficulty-row"><button data-level="1">菜鸟</button><button data-level="2">学徒</button><button data-level="3">高手</button><button data-level="4">专家</button><button data-level="5" class="selected">大师</button></div></div><div class="play-section"><b>执子选择</b><div class="choice-row"><button data-color="red">红</button><button data-color="random" class="selected">随机</button><button data-color="black">黑</button></div><p class="muted">选择你执哪一方棋子。</p></div></div><div id="localSetupOptions" hidden><p class="muted">两位玩家轮流操作同一设备，红方先手。</p></div><button id="playStartBtn" class="play-start">下棋</button></section>
 <section id="playGame" hidden><header class="play-game-header"><button id="playBackBtn">返回主页</button><strong id="playTitle">对弈</strong></header><div id="playGameGrid"><div id="playBoardSlot"></div><aside id="playNotationPanel"><div id="playStatus">红方(你)落子</div><div class="panel-title"><b>棋谱</b><button id="playNotationToggle">隐藏</button></div><div id="playNotationSlot"></div><div class="play-actions"><button id="playOptionsBtn">选项</button><button id="playUndoBtn">悔棋</button><button id="playHintBtn">提示</button><button id="playResignBtn">认输</button></div></aside></div></section><div id="openingOverlay" hidden><div class="opening-word">开局</div></div></div>
+<div id="puzzlePage" hidden><header class="puzzle-page-head"><button id="puzzlePageBack">返回主页</button><strong>题库 · 九子棋残局挑战</strong><span id="puzzleProgress"></span></header><div id="puzzleCards" class="puzzle-cards"></div></div>
 <div id="editorVeil" hidden>
   <div class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
     <div class="editor-dialog-head"><b id="editorTitle">摆棋</b><span>设置完成后返回主页面</span></div>
@@ -2865,6 +2911,26 @@ function puzzleMenu() {
   dialog = modal('题库 · 残局挑战(红方先走)', list, [...(puzzle >= 0 ? [['退出残局', exitPuzzle]] : []), ['取消']]);
 }
 
+
+function drawPuzzlePreview(canvas,index){
+ const g=canvas.getContext('2d'),w=canvas.width=240,h=190;g.clearRect(0,0,w,h);g.strokeStyle='#8D6E63';g.lineWidth=2;
+ const pts=[];for(let r=0;r<3;r++)for(let k=0;k<8;k++){const a=k*Math.PI/4-Math.PI/2,rad=[.44,.29,.14][r];pts.push([w/2+Math.cos(a)*w*rad,h/2+Math.sin(a)*h*rad]);}
+ for(let r=0;r<3;r++){const q=pts.slice(r*8,r*8+8);g.beginPath();g.moveTo(...q[0]);for(let i=1;i<8;i++)g.lineTo(...q[i]);g.closePath();g.stroke();}
+ for(let k=1;k<8;k+=2){g.beginPath();g.moveTo(...pts[k]);g.lineTo(...pts[8+k]);g.lineTo(...pts[16+k]);g.stroke();}
+ const p=PUZZLES[index];for(let i=0;i<24;i++){const c=(p[0]>>i)&1?1:(p[1]>>i)&1?2:0;if(!c)continue;const [x,y]=pts[i];g.beginPath();g.arc(x,y,8,0,Math.PI*2);g.fillStyle=c===1?'#C62828':'#292929';g.fill();g.strokeStyle='#fff9';g.lineWidth=1.4;g.stroke();}
+}
+function openPuzzlePage(){
+ if(board.editorMode)toggleEditor(false);$('app').hidden=true;$('playPage').hidden=true;$('puzzlePage').hidden=false;
+ const host=$('puzzleCards');host.innerHTML='';
+ for(const [label,steps] of [['初级 · 2 步',2],['中级 · 3 步',3],['高级 · 4 步',4]]){
+  const section=document.createElement('section');section.className='puzzle-level';const heading=document.createElement('h2');heading.textContent=label;section.append(heading);
+  const grid=document.createElement('div');grid.className='puzzle-level-grid';
+  PUZZLES.forEach((p,i)=>{if(p[2]!==steps)return;const card=document.createElement('article');card.className='puzzle-card';const title=document.createElement('b');title.textContent='第 '+puzzleNo(i)+' 题'+(store.get('puzzle'+i,false)?' ✓':'');const canvas=document.createElement('canvas');canvas.className='puzzle-preview';const info=document.createElement('span');info.textContent='红方先走 · '+steps+' 步取胜';const start=document.createElement('button');start.textContent='开始挑战';start.onclick=()=>{$('puzzlePage').hidden=true;$('app').hidden=false;startPuzzle(i);};card.append(title,canvas,info,start);grid.append(card);drawPuzzlePreview(canvas,i);});
+  section.append(grid);host.append(section);
+ }
+ $('puzzleProgress').textContent=store.get('puzzlesSolved',0)+' 已完成';
+}
+
 function startPuzzle(index) {
   if (puzzle < 0) saveGame();
   stopAi();
@@ -3399,7 +3465,8 @@ function boot() {
   const actions = { restart: askRestart };
   for (const [id, action] of Object.entries(actions)) $(id).onclick = action;
 
-  $('analysisPanelBtn').onclick=()=>{returnHomeFromPlay();$('analysisPanelBtn').classList.add('active');};$('modeBtn').onclick=openPlayPage;$('puzzleBtn').onclick=puzzleMenu;$('pendingBtn').onclick=openMenu;$('settingsBtn').onclick=settings;$('aiRedBtn').onclick=()=>setMasterAiColor(1);$('aiBlackBtn').onclick=()=>setMasterAiColor(2);$('flipBtn').onclick=swapColors;
+  $('puzzlePageBack').onclick=()=>{$('puzzlePage').hidden=true;$('app').hidden=false;};
+  $('analysisPanelBtn').onclick=()=>{returnHomeFromPlay();$('puzzlePage').hidden=true;$('app').hidden=false;$('analysisPanelBtn').classList.add('active');};$('modeBtn').onclick=openPlayPage;$('puzzleBtn').onclick=openPuzzlePage;$('pendingBtn').onclick=openMenu;$('settingsBtn').onclick=settings;$('aiRedBtn').onclick=()=>setMasterAiColor(1);$('aiBlackBtn').onclick=()=>setMasterAiColor(2);$('flipBtn').onclick=swapColors;
 
   $('analysisModeBtn').onclick = () => toggleAnalysisMode();
   $('shareUrlBtn').onclick=()=>openFenDialog('share');
@@ -3505,6 +3572,7 @@ function boot() {
   setInterval(runClock, 200);
   applyTheme();
   applyMusic();
+  toggleLiveAnalyze(true);
   refresh();
   if (false && !store.get('guided')) {
     store.set('guided', true);
