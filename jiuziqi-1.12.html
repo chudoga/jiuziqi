@@ -94,13 +94,15 @@ button.active-tab { background: #5D4037; color: #FFF; border-color: #5D4037; fon
 .tag-warn { color: #EF6C00; font-weight: 700; }
 .tag-good { color: #2E7D32; font-weight: 700; }
 
+.editor-box[hidden] { display: none !important; }
 .editor-box { display: flex; flex-direction: column; gap: 7px; padding: 8px; background: rgba(255,255,255,0.68);
   border-radius: 8px; border: 1px solid var(--border); font-size: 13px; }
 .editor-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .editor-tools button.selected { background: #8E24AA; color: #FFF; border-color: #8E24AA; font-weight: 600; }
 .editor-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .editor-row input[type=number] { width: 50px; padding: 4px; border-radius: 4px; border: 1px solid var(--border); font: inherit; }
-.editor-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}.editor-stat{padding:7px;border:1px solid var(--border);border-radius:7px;background:rgba(0,0,0,.035);line-height:1.75;font-size:12px}.editor-stat b{display:block;margin-bottom:3px}.editor-stat input[type=number]{width:42px;padding:3px;border:1px solid var(--border);border-radius:4px;font:inherit}.editor-stat small{display:block;margin-top:2px;color:#2E7D32;font-weight:600}#researchBanner[hidden]{display:none}@media(max-width:360px){.editor-stats{grid-template-columns:1fr}}
+.editor-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}.editor-stat{padding:7px;border:1px solid var(--border);border-radius:7px;background:rgba(0,0,0,.035);line-height:1.75;font-size:12px}.editor-stat b{display:block;margin-bottom:3px}.editor-stat input[type=number]{width:42px;padding:3px;border:1px solid var(--border);border-radius:4px;font:inherit}.editor-stat small{display:block;margin-top:2px;color:#2E7D32;font-weight:600}#researchBanner[hidden]{display:none}
+.research-play-button:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}.research-play-button:not(:disabled):active{transform:translateY(1px);filter:brightness(.94)}@media(max-width:360px){.editor-stats{grid-template-columns:1fr}}
 
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .grid button { padding: 12px 4px; }
@@ -169,18 +171,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
         </div>
         <div class="row">
           <button id="toggleAnalyzeBtn">开启实时分析</button>
-          <button id="openEditorBtn">摆局研究模式</button>
+          <button id="openEditorBtn">摆局</button>
         </div>
-        <div class="row">
-          <button id="quickReviewBtn">全盘曲线复盘</button>
-          <button id="shareUrlBtn">分享/导入FEN</button>
-        </div>
+        <div class="row"><button id="shareUrlBtn" style="width:100%;">分享/导入FEN</button></div>
         <div class="editor-box" id="editorPanel" hidden>
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <b>摆局研究模式</b>
+            <b>摆局</b>
             <div style="display:flex;gap:4px;">
               <button id="edMirrorBtn" style="padding:2px 7px;font-size:12px;">左右镜像</button>
-              <button id="edImportFenBtn" style="padding:2px 7px;font-size:12px;">导入FEN</button>
               <button id="edReturnEditBtn" hidden style="padding:2px 7px;font-size:12px;">返回编辑</button><button id="closeEditorBtn" style="padding:2px 7px;font-size:12px;">退出研究</button>
             </div>
           </div>
@@ -200,10 +198,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
               <option value="1">对弈时我执红</option>
               <option value="2">对弈时我执蓝</option>
             </select>
+            <select id="edOpponent" aria-label="对弈方式"><option value="ai">与大师对弈</option><option value="human">双人对战</option></select>
           </div>
           <div id="edValidation" style="font-size:12px;color:#2E7D32;">局面合法，可开始分析或对弈</div>
           <div class="row">
-            <button id="edStartPlay" style="width:100%;">与大师对弈此局</button>
+            <button id="edStartPlay" class="research-play-button" style="width:100%;padding:12px 14px;border:0;border-radius:9px;background:linear-gradient(135deg,#7b1fa2,#512da8);color:#fff;font-size:15px;font-weight:700;letter-spacing:.3px;box-shadow:0 4px 10px rgba(81,45,168,.28);">开始大师对弈</button>
           </div>
         </div>
       </div>
@@ -2179,7 +2178,6 @@ function toggleLiveAnalyze(forceState) {
     evalKey = '';
     updateBar();
   } else {
-    switchTab('engine');
     multiKey='';
     runLiveMultiPV();
   }
@@ -2430,7 +2428,7 @@ function drawEvalChart(hoverIdx = -1) {
 }
 
 function syncResearchInputs(){const g=board.game;$('edRedHand').value=g.inHand[1];$('edBlueHand').value=g.inHand[2];$('edRedCaptured').value=g.captured[1]>=0?g.captured[1]:'';$('edBlueCaptured').value=g.captured[2]>=0?g.captured[2]:'';$('edTurn').value=String(g.turn);$('edRemoving').checked=g.removing;updateResearchDisplay();}
-function updateResearchDisplay(){const g=board.game;const name=researchMode.phase==='editing'?'摆局编辑中':researchMode.phase==='analysis'?(liveAnalyze?'实时分析中':'研究分析（引擎暂停）'):researchMode.phase==='play'?'研究局对弈中':'未开启';$('researchBanner').hidden=!researchMode.active;$('researchSummary').textContent='研究模式：'+name;$('researchCounts').textContent=`红方：棋盘 ${g.count(1)} · 待摆 ${g.inHand[1]} · 已吃 ${g.captured[1]<0?'未确认':g.captured[1]}　｜　蓝方：棋盘 ${g.count(2)} · 待摆 ${g.inHand[2]} · 已吃 ${g.captured[2]<0?'未确认':g.captured[2]}`;$('edRedBoardCount').textContent=g.count(1);$('edBlueBoardCount').textContent=g.count(2);$('edRedPhase').textContent=g.inHand[1]>0?'布子中':'已完成布子';$('edBluePhase').textContent=g.inHand[2]>0?'布子中':'已完成布子';const editing=researchMode.phase==='editing';document.querySelectorAll('#editorTools button,#editorPanel input,#editorPanel select,#edMirrorBtn,#edImportFenBtn').forEach(n=>n.disabled=researchMode.active&&!editing);$('edReturnEditBtn').hidden=!researchMode.active||editing;$('researchReturnBtn').hidden=!researchMode.active||editing;$('edStartPlay').disabled=!editing;}
+function updateResearchDisplay(){const g=board.game;const name=researchMode.phase==='editing'?'摆局编辑中':researchMode.phase==='analysis'?(liveAnalyze?'实时分析中':'研究分析（引擎暂停）'):researchMode.phase==='play'?'研究局对弈中':'未开启';$('researchBanner').hidden=!researchMode.active;$('researchSummary').textContent='研究模式：'+name;$('researchCounts').textContent=`红方：棋盘 ${g.count(1)} · 待摆 ${g.inHand[1]} · 已吃 ${g.captured[1]<0?'未确认':g.captured[1]}　｜　蓝方：棋盘 ${g.count(2)} · 待摆 ${g.inHand[2]} · 已吃 ${g.captured[2]<0?'未确认':g.captured[2]}`;$('edRedBoardCount').textContent=g.count(1);$('edBlueBoardCount').textContent=g.count(2);$('edRedPhase').textContent=g.inHand[1]>0?'布子中':'已完成布子';$('edBluePhase').textContent=g.inHand[2]>0?'布子中':'已完成布子';const editing=researchMode.phase==='editing';document.querySelectorAll('#editorTools button,#editorPanel input,#editorPanel select,#edMirrorBtn').forEach(n=>n.disabled=researchMode.active&&!editing);$('edReturnEditBtn').hidden=!researchMode.active||editing;$('researchReturnBtn').hidden=!researchMode.active||editing;$('edStartPlay').disabled=!editing;}
 function toggleEditor(open){if(open){stopAi();if(liveAnalyze)toggleLiveAnalyze(false);researchMode={active:true,phase:'editing'};board.editorMode=true;$('editorPanel').hidden=false;puzzle=-1;mode=0;campaign=false;mainLineSave=null;activeStep=-1;$('branchBanner').hidden=true;board.clearHint();board.multiArrows=[];board.previewMove=null;$('edPlaySide').value=String(board.bottomColor);syncResearchInputs();validateEditorBoard();switchTab('control');}else{if(liveAnalyze)toggleLiveAnalyze(false);researchMode={active:false,phase:'inactive'};board.editorMode=false;$('editorPanel').hidden=true;}updateResearchDisplay();refresh();}
 function returnToResearchEditor(){if(!researchMode.active)return;stopAi();if(liveAnalyze)toggleLiveAnalyze(false);mode=0;campaign=false;puzzle=-1;researchMode.phase='editing';board.editorMode=true;$('editorPanel').hidden=false;syncResearchInputs();switchTab('control');validateEditorBoard();refresh();}
 function validateEditorBoard(){const g=board.game;const h1=$('edRedHand').value.trim(),h2=$('edBlueHand').value.trim(),c1=$('edRedCaptured').value.trim(),c2=$('edBlueCaptured').value.trim(),isCount=v=>/^\d+$/.test(v)&&Number(v)<=9;const msg=$('edValidation');if(!isCount(h1)||!isCount(h2)||(c1!==''&&!isCount(c1))||(c2!==''&&!isCount(c2))){msg.style.color='#D32F2F';msg.textContent='数量必须填写 0 到 9 之间的整数；已被吃数量可留空表示未知';return false;}g.inHand[1]=Number(h1);g.inHand[2]=Number(h2);g.captured[1]=c1===''?-1:Number(c1);g.captured[2]=c2===''?-1:Number(c2);g.turn=Number($('edTurn').value)===2?2:1;g.removing=$('edRemoving').checked;g.winner=0;g.draw=false;g.endReason=0;g.history=[];g.positions=[g.key()];const r=g.count(1),b=g.count(2),rt=r+g.inHand[1]+g.captured[1],bt=b+g.inHand[2]+g.captured[2];updateResearchDisplay();if(Math.abs(g.inHand[1]-g.inHand[2])>1){msg.style.color='#D32F2F';msg.textContent='布子顺序错误：双方待摆数量差距最多只能为 1 枚';return false;}if(g.captured[1]<0||g.captured[2]<0){msg.style.color='#EF6C00';msg.textContent='已被吃数量尚未确认。请手动填写，不能把未摆棋子自动算作已被吃。';return false;}if(rt!==9||bt!==9){msg.style.color='#D32F2F';msg.textContent=`棋子数量不守恒：红方 ${r}+${g.inHand[1]}+${g.captured[1]}=${rt}，蓝方 ${b}+${g.inHand[2]}+${g.captured[2]}=${bt}；每方必须恰好为 9`;return false;}if(g.removing&&g.count(3-g.turn)===0){msg.style.color='#D32F2F';msg.textContent='非法吃子态：对方盘面无子可吃';return false;}msg.style.color='#2E7D32';msg.textContent=`局面合法：红 ${r}+${g.inHand[1]}+${g.captured[1]}，蓝 ${b}+${g.inHand[2]}+${g.captured[2]}；待摆差距符合规则`;return true;}
@@ -3268,7 +3266,6 @@ function boot() {
   $('toggleAnalyzeBtn').onclick = () => toggleLiveAnalyze();
   $('engSwitchBtn').onclick = () => toggleLiveAnalyze();
   $('pvCountSel').onchange = () => { if (liveAnalyze) { multiKey = ''; runLiveMultiPV(); } };
-  $('quickReviewBtn').onclick = runCurveReview;
   $('runCurveReviewBtn').onclick = runCurveReview;
   $('shareUrlBtn').onclick = openFenDialog;
   $('exitBranchBtn').onclick = exitBranch;
@@ -3301,7 +3298,6 @@ function boot() {
 
   $('openEditorBtn').onclick = () => toggleEditor(true);
   $('closeEditorBtn').onclick = () => toggleEditor(false);
-  $('edImportFenBtn').onclick = openFenDialog;
   $('edMirrorBtn').onclick = () => {
     const b = board.game.board.slice();
     // 环内左右对称映射: 0<->2, 7<->3, 6<->4, 1/5不变
@@ -3336,13 +3332,14 @@ function boot() {
   $('edRemoving').onchange = validateEditorBoard;
   
   $('researchReturnBtn').onclick=returnToResearchEditor;$('edReturnEditBtn').onclick=returnToResearchEditor;
+  $('edOpponent').onchange = () => { $('edStartPlay').textContent = $('edOpponent').value === 'human' ? '开始双人对战' : '开始大师对弈'; };
   $('edStartPlay').onclick = () => {
     if (!validateEditorBoard()) return;
-    const customSave=board.game.serialize();const mySide=Number($('edPlaySide').value)===2?2:1;
+    const customSave=board.game.serialize();const mySide=Number($('edPlaySide').value)===2?2:1;const opponent=$('edOpponent').value;
     board.editorMode=false;researchMode={active:true,phase:'play'};$('editorPanel').hidden=false;updateResearchDisplay();
     board.bottomColor=mySide;
     store.set('bottom', mySide);
-    mode = 5;
+    mode = opponent === 'human' ? 0 : 5;
     campaign = false;
     puzzle = -1;
     board.game=Game.deserialize(customSave);reset();updateResearchDisplay();refresh();
