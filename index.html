@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>九子棋 1.07</title>
+<title>九子棋 1.08</title>
 <style>
 :root { --background: #FFF6E5; --text: #3E2723; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -28,10 +28,25 @@ button:active { background: #BDBDBD; }
 }
 @media (orientation: portrait) {
   #side { display: contents; }
-  #status { order: 1; }
+  #status2 { order: 0; }
+  #top { order: 1; }
   #stage { order: 2; }
   #buttons { order: 3; }
 }
+#top { flex: none; text-align: center; }
+#notice { font-size: 14px; color: #E65100; min-height: 20px; }
+#info { font-size: 14px; opacity: .8; font-variant-numeric: tabular-nums; }
+#bar { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 12px; margin: 3px 0; }
+#bar[hidden], #status2[hidden] { display: none; }
+#barbox { width: 55%; height: 7px; border-radius: 4px; background: #1565C0; overflow: hidden; }
+#barred { height: 100%; width: 50%; background: #D32F2F; transition: width .4s; }
+#status2 { flex: none; text-align: center; font-size: 17px; transform: rotate(180deg); padding: 2px 0; }
+@media (orientation: landscape) { #status2 { display: none; } }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.grid button { padding: 13px 4px; }
+.list h3 { margin: 8px 0 2px; font-size: 14px; }
+.list .dim { opacity: .5; }
+.settings select { font: inherit; }
 .veil { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center;
   justify-content: center; padding: 16px; z-index: 10; }
 .dialog { background: #FFF; color: #212121; border-radius: 12px; width: 100%; max-width: 420px; max-height: 100%;
@@ -62,13 +77,17 @@ textarea { width: 100%; font: inherit; font-size: 14px; resize: none; }
 <body>
 <noscript>请用浏览器打开本文件,并允许运行脚本。</noscript>
 <div id="app">
+  <div id="status2" hidden></div>
   <div id="stage"><canvas id="board"></canvas></div>
   <div id="side">
-    <div id="status"></div>
+    <div id="top">
+      <div id="status"></div>
+      <div id="notice"></div>
+      <div id="info"></div>
+      <div id="bar" hidden><div id="barbox"><div id="barred"></div></div><span id="barlabel"></span></div>
+    </div>
     <div id="buttons">
-      <div class="row"><button id="mode">双人对战</button><button id="swap">换色</button><button id="puzzle">残局</button></div>
-      <div class="row"><button id="undo">悔棋</button><button id="hint">提示</button><button id="restart">重开</button><button id="resign">认输</button></div>
-      <div class="row"><button id="draw">求和</button><button id="replay">回放</button><button id="record">棋谱</button><button id="settings">设置</button></div>
+      <div class="row"><button id="undo">悔棋</button><button id="hint">提示</button><button id="restart">重开</button><button id="menu">菜单</button></div>
     </div>
   </div>
 </div>
@@ -97,7 +116,9 @@ class Game {
     this.removing = false; this.draw = false; this.repeated = false;
     this.selected = -1;
     this.flyAllowed = true;
-    this.endReason = 0;                   // 1 认输, 2 协议和棋
+    this.endReason = 0;                   // 1 认输, 2 协议和棋, 3 超时
+    this.quietLimit = 100;                // 无吃子判和的总步数(双方合计)
+    this.timeLimit = 0;                   // 每方限时(秒),0 为不限时
     this.history = [];
     this.positions = [];
   }
@@ -159,8 +180,22 @@ class Game {
     const key = this.key();
     this.positions.push(key);
     if (this.seen(key) >= 3) { this.draw = true; this.repeated = true; }
-    if (this.quiet >= 100) this.draw = true;
+    if (this.quiet >= this.drawLimit()) this.draw = true;
   }
+  /** 双方都落完且盘上各剩 3 子。 */
+  threeVsThree() { return this.inHand[1] === 0 && this.inHand[2] === 0 && this.count(1) === 3 && this.count(2) === 3; }
+  drawLimit() { return this.threeVsThree() ? 20 : this.quietLimit; }
+  pliesLeft() { return this.drawLimit() - this.quiet; }
+  drawReason() {
+    if (this.endReason === 2) return '双方同意';
+    if (this.repeated) return '局面重复 3 次';
+    return this.threeVsThree() ? '3 对 3 限步' : '无吃子限步';
+  }
+  timeout(loser) {
+    if (this.over()) return;
+    this.save(); this.winner = 3 - loser; this.endReason = 3; this.removing = false; this.selected = -1;
+  }
+  copyRules(from) { this.flyAllowed = from.flyAllowed; this.quietLimit = from.quietLimit; this.timeLimit = from.timeLimit; }
   resign(loser) {
     if (this.over()) return;
     this.save(); this.winner = 3 - loser; this.endReason = 1; this.removing = false; this.selected = -1;
@@ -193,13 +228,14 @@ class Game {
   frame(i) {
     const g = new Game();
     g.restore(i < this.history.length ? this.history[i] : this.snapshot());
-    g.flyAllowed = this.flyAllowed;
+    g.copyRules(this);
     if (i >= this.history.length) g.endReason = this.endReason;
     return g;
   }
   serialize() {
     return this.snapshot().join(',') + '|' + this.positions.join(';') + '|' +
-      this.history.map(s => s.join(',')).join(';') + '|' + (this.flyAllowed ? 1 : 0) + ',' + this.endReason;
+      this.history.map(s => s.join(',')).join(';') + '|' + (this.flyAllowed ? 1 : 0) + ',' + this.endReason + ',' +
+      this.quietLimit + ',' + this.timeLimit;
   }
   static deserialize(text) {
     const part = text.split('|'), g = new Game();
@@ -215,6 +251,7 @@ class Game {
       const extra = part[3].split(',');
       g.flyAllowed = extra[0] !== '0';
       g.endReason = Number(extra[1]);
+      if (extra.length > 3) { g.quietLimit = Number(extra[2]); g.timeLimit = Number(extra[3]); }
     }
     return g;
   }
@@ -243,9 +280,10 @@ function notation(game) {
     }
     if (taken >= 0 && out.length) out[out.length - 1] += ' x' + pointName(taken);
     else if (to >= 0) out.push(side + ' ' + (from >= 0 ? pointName(from) + '-' : '') + pointName(to));
-    else if (b.winner) out.push((b.winner === 1 ? '蓝' : '红') + ' 认输');
-    else if (b.draw) out.push('双方和棋');
+    else if (b.winner) out.push((b.winner === 1 ? '蓝' : '红') + (b.endReason === 3 ? ' 超时' : ' 认输'));
+    else if (b.draw) out.push('和棋(双方同意)');
   }
+  if (game.draw && game.endReason !== 2 && out.length) out.push('和棋(' + game.drawReason() + ')');
   return out;
 }
 
@@ -307,7 +345,12 @@ function generate(own, opp, hand, out, canFly) {
 const PUZZLES = [
   [76424, 86, 2], [2132292, 24632, 2], [32875, 5308928, 2], [10490018, 57408, 2],
   [2637868, 4227264, 3], [3162528, 8650772, 3], [2361388, 69762, 3], [2108488, 557076, 3],
-  [7622656, 525329, 3], [6915, 8519716, 3], [2229888, 5832704, 4], [1122307, 14712832, 4]];
+  [7622656, 525329, 3], [6915, 8519716, 3], [2229888, 5832704, 4], [1122307, 14712832, 4],
+  [147457, 262408, 2], [8388680, 8832, 2], [17472, 294913, 2], [10244, 648, 2],
+  [8409088, 139280, 2], [7897089, 131144, 2], [3178496, 4195330, 3], [10559760, 1054728, 3],
+  [1573376, 4456452, 3], [4729345, 475136, 3], [6834368, 70160, 4], [4998168, 8552576, 4],
+  [8414978, 4227208, 4], [1769482, 12599328, 4], [4867208, 2097191, 4], [2130785, 1049610, 4],
+  [8396312, 74016, 4], [5515408, 2097249, 4]];
 
 function createPuzzle(index) {
   const g = new Game();
@@ -447,7 +490,8 @@ class Engine {
   }
 
   /** 返回编码后的最佳走法,无路可走返回 -1。past(己方, 对方, ...) 给出局面出现次数。 */
-  think(own, opp, oh, ph, removing, past, millis) {
+  think(own, opp, oh, ph, removing, past, millis, quiet = 0, limit = 100) {
+    this.limit = limit; this.score = 0;
     this.deadline = Date.now() + millis;
     const root = new Int32Array(MAX_MOVES);
     let n = 0;
@@ -469,11 +513,12 @@ class Engine {
           if (t >= 0) { no |= 1 << t; if (f < 0) nh--; }
           if (r >= 0) np &= ~(1 << r);
           this.pathLo[0] = own | (oh << 24); this.pathHi[0] = opp | (ph << 24);
+          const q = r >= 0 ? 0 : f >= 0 ? quiet + 1 : quiet;
           let v;
-          if (i === 0) v = -this.search(np, no, ph, nh, depth - 1, -2 * WIN, -alpha, 1);
+          if (i === 0) v = -this.search(np, no, ph, nh, depth - 1, -2 * WIN, -alpha, 1, q);
           else {
-            v = -this.search(np, no, ph, nh, depth - 1, -alpha - 1, -alpha, 1);
-            if (v > alpha) v = -this.search(np, no, ph, nh, depth - 1, -2 * WIN, -alpha, 1);
+            v = -this.search(np, no, ph, nh, depth - 1, -alpha - 1, -alpha, 1, q);
+            if (v > alpha) v = -this.search(np, no, ph, nh, depth - 1, -2 * WIN, -alpha, 1, q);
           }
           if (f >= 0 && r < 0 && past && v > 0) {
             const times = past(np, no, ph, nh);
@@ -486,6 +531,7 @@ class Engine {
         root.copyWithin(1, 0, found);
         root[0] = best;
         this.depthReached = depth;
+        this.score = alpha;
         if (Math.abs(alpha) > WIN - MAX_PLY || n === 1) break;
       }
     } catch (e) {
@@ -494,18 +540,24 @@ class Engine {
     return best;
   }
 
-  search(own, opp, oh, ph, depth, alpha, beta, ply) {
+  search(own, opp, oh, ph, depth, alpha, beta, ply, q) {
     if ((++this.nodes & 1023) === 0 && Date.now() > this.deadline) throw STOP;
     if (oh === 0 && bits(own) < 3) return -(WIN - ply);
-    const lo = own | (oh << 24), hi = opp | (ph << 24);
+    let lo = own | (oh << 24), hi = opp | (ph << 24);
     if (oh === 0 && ph === 0)
       for (let i = ply - 2; i >= 0; i -= 2) if (this.pathLo[i] === lo && this.pathHi[i] === hi) return 0;
     this.pathLo[ply] = lo; this.pathHi[ply] = hi;
+    const limit = oh === 0 && ph === 0 && bits(own) === 3 && bits(opp) === 3 ? 20 : this.limit, left = limit - q;
+    if (left <= 0) return generate(own, opp, oh, this.moves[ply], this.flying) ? 0 : -(WIN - ply);
+    // 临近限步时,缓存要区分剩余步数
+    if (left <= 20) { lo |= (q & 15) << 28; hi |= ((q >> 4) & 7) << 28; }
 
     const quiet = depth <= 0;
     let stand = 0;
     if (quiet) {
       stand = this.evaluate(own, opp, oh, ph);
+      // 越接近限步和棋,优势越不值钱,促使占优方尽快吃子
+      if (left < 20) stand = (stand * (left + 4) / 24) | 0;
       if (stand >= beta || depth <= -4 || ply >= MAX_PLY - 2) return stand;
       if (stand > alpha) alpha = stand;
     }
@@ -556,11 +608,12 @@ class Engine {
       let no = own | (1 << t), np = opp, nh = oh;
       if (f >= 0) no &= ~(1 << f); else nh--;
       if (r >= 0) np &= ~(1 << r);
+      const nq = r >= 0 ? 0 : f >= 0 ? q + 1 : q;
       let v;
-      if (i === 0) v = -this.search(np, no, ph, nh, depth - 1, -beta, -alpha, ply + 1);
+      if (i === 0) v = -this.search(np, no, ph, nh, depth - 1, -beta, -alpha, ply + 1, nq);
       else {
-        v = -this.search(np, no, ph, nh, depth - 1, -alpha - 1, -alpha, ply + 1);
-        if (v > alpha && v < beta) v = -this.search(np, no, ph, nh, depth - 1, -beta, -alpha, ply + 1);
+        v = -this.search(np, no, ph, nh, depth - 1, -alpha - 1, -alpha, ply + 1, nq);
+        if (v > alpha && v < beta) v = -this.search(np, no, ph, nh, depth - 1, -beta, -alpha, ply + 1, nq);
       }
       if (v > best) { best = v; bestMove = m; }
       if (v > alpha) alpha = v;
@@ -601,7 +654,7 @@ function chooseStrong(g, level, timeScale) {
     return g.seen(key);
   };
   const millis = (level >= 4 ? 5000 : 1200) * timeScale;
-  const m = engine.think(own, opp, g.inHand[me], g.inHand[3 - me], g.removing, past, millis);
+  const m = engine.think(own, opp, g.inHand[me], g.inHand[3 - me], g.removing, past, millis, g.quiet, g.quietLimit);
   return m < 0 ? null : { from: moveFrom(m), to: moveTo(m), remove: moveRemoved(m), depth: engine.depthReached };
 }
 
@@ -660,16 +713,19 @@ function chooseSimple(g, level) {
     }
     return score + 3 * (myMoves - gen(o).length);
   };
-  const search = (p, depth, alpha, beta, ply) => {
+  const search = (p, depth, alpha, beta, ply, q) => {
     if (Date.now() > deadline) throw STOP;
     if (hand[p] === 0 && count(p) < 3) return -(WIN - ply);
     const moves = gen(p);
     if (!moves.length) return -(WIN - ply);
+    const three = hand[1] === 0 && hand[2] === 0 && count(1) === 3 && count(2) === 3;
+    if (q >= (three ? 20 : g.quietLimit)) return 0;
     if (depth <= 0) return evaluate(p, moves.length);
     for (const m of order(moves)) {
       make(m, p);
       let v;
-      try { v = -search(3 - p, depth - 1, -beta, -alpha, ply + 1); } finally { unmake(m, p); }
+      const nq = m.remove >= 0 ? 0 : m.from >= 0 ? q + 1 : q;
+      try { v = -search(3 - p, depth - 1, -beta, -alpha, ply + 1, nq); } finally { unmake(m, p); }
       if (v >= beta) return v;
       if (v > alpha) alpha = v;
     }
@@ -683,7 +739,7 @@ function chooseSimple(g, level) {
     for (let i = 0; i < 24; i++) {
       if (!g.canRemove(i)) continue;
       b[i] = 0;
-      const v = -search(opp, 2, -2 * WIN, 2 * WIN, 1);
+      const v = -search(opp, 2, -2 * WIN, 2 * WIN, 1, 0);
       b[i] = opp;
       if (v > bestScore) { bestScore = v; best = i; }
     }
@@ -709,7 +765,7 @@ function chooseSimple(g, level) {
         try {
           let times = 0;
           if (m.from >= 0 && m.remove < 0) times = g.seen('' + (3 - g.turn) + hand[1] + hand[2] + b.join(''));
-          v = -search(3 - g.turn, depth - 1, -2 * WIN, -alpha, 1);
+          v = -search(3 - g.turn, depth - 1, -2 * WIN, -alpha, 1, m.remove >= 0 ? 0 : m.from >= 0 ? g.quiet + 1 : g.quiet);
           if (v > 0 && times > 0) v = times >= 2 ? 0 : Math.max(0, v - 80);
         } finally { unmake(m, g.turn); }
         if (v > alpha) { alpha = v; found = m; }
@@ -729,9 +785,67 @@ function chooseMove(g, level, timeScale) {
   return level >= 3 ? chooseStrong(g, level, timeScale || 1) : chooseSimple(g, level);
 }
 
+/* ---------- 局面分析与赛后复盘 ---------- */
+/** 当前行动方视角的分数。 */
+function analyze(g, depth, millis) {
+  if (g.over()) return { score: g.winner ? (g.winner === g.turn ? WIN : -WIN) : 0, best: null };
+  let own = 0, opp = 0;
+  for (let i = 0; i < 24; i++) {
+    if (g.board[i] === g.turn) own |= 1 << i;
+    else if (g.board[i]) opp |= 1 << i;
+  }
+  const engine = new Engine(depth, g.flyAllowed);
+  const m = engine.think(own, opp, g.inHand[g.turn], g.inHand[3 - g.turn], g.removing, null, millis, g.quiet, g.quietLimit);
+  return { score: engine.score, best: m < 0 ? null : { from: moveFrom(m), to: moveTo(m), remove: moveRemoved(m) } };
+}
+
+/** 把历史按“回合”分组:落子或走子,连同随后的吃子算一回合。 */
+function turnsOf(game) {
+  const out = [];
+  let i = 0;
+  while (i < game.steps()) {
+    const before = game.frame(i);
+    let j = i + 1;
+    while (j < game.steps() && game.frame(j).removing) j++;
+    const after = game.frame(j);
+    let from = -1, to = -1, remove = -1;
+    for (let p = 0; p < 24; p++) {
+      if (before.board[p] === after.board[p]) continue;
+      if (after.board[p] === before.turn) to = p;
+      else if (before.board[p] === before.turn) from = p;
+      else remove = p;
+    }
+    if (to >= 0 && !before.removing && !after.removing) out.push({ step: i, turn: before.turn, before, after, from, to, remove });
+    i = j;
+  }
+  return out;
+}
+
+function review(game, report) {
+  const turns = turnsOf(game), out = [];
+  turns.forEach((t, n) => {
+    if (report) report(Math.round(n / turns.length * 100));
+    const s = analyze(t.before, 8, 700);
+    let played;
+    if (t.after.over()) played = t.after.winner ? (t.after.winner === t.turn ? WIN : -WIN) : 0;
+    else played = -analyze(t.after, 7, 700).score;
+    const b = s.best, same = b && b.from === t.from && b.to === t.to && b.remove === t.remove;
+    const loss = same ? 0 : s.score - played;
+    let tag = '';
+    if (s.score > WIN / 2 && played < WIN / 2 && !same) tag = '错过胜机';
+    else if (loss >= 300 || (s.score > -WIN / 2 && played < -WIN / 2 && !same)) tag = '严重失误';
+    else if (loss >= 150) tag = '失误';
+    else if (loss >= 80) tag = '欠佳';
+    if (tag) out.push({ step: t.step, number: n + 1, turn: t.turn, from: t.from, to: t.to, remove: t.remove, best: b, tag });
+  });
+  return { turns: turns.length, mistakes: out };
+}
+
 /** 后台线程的统一入口。 */
-function runJob(job) {
+function runJob(job, report) {
   if (job.type === 'ai') return chooseMove(Game.deserialize(job.save), job.level, job.timeScale);
+  if (job.type === 'eval') return analyze(Game.deserialize(job.save), job.depth, job.millis);
+  if (job.type === 'review') return review(Game.deserialize(job.save), report);
   const solver = new Solver();
   if (job.kind === 'defend') return solver.defend(job.own, job.opp, job.left);
   if (job.kind === 'removal') return solver.winningRemoval(job.own, job.opp, job.left);
@@ -740,7 +854,7 @@ function runJob(job) {
 
 if (typeof module !== 'undefined')
   module.exports = { Game, MILLS, adjacent, notation, pointName, gridOf, PUZZLES, createPuzzle, Solver,
-    Engine, chooseMove, runJob, generate, moveFrom, moveTo, moveRemoved };
+    Engine, chooseMove, runJob, analyze, review, turnsOf, generate, moveFrom, moveTo, moveRemoved };
 
 </script>
 <script>
@@ -931,7 +1045,8 @@ const THEMES = [
   { name: '护眼绿', background: '#E8F5E9', board: '#C5E1A5', line: '#33691E', tray: '#DCEDC8', active: '#FFF59D', text: '#1B5E20' },
 ];
 const DEFAULTS = { mode: 0, campaign: false, unlocked: 1, cleared: false, sound: true, soundVol: 100, music: true,
-  musicVol: 35, vibrate: true, theme: 0, bottom: 1, marks: true, coords: true, fly: true, guided: false };
+  musicVol: 35, vibrate: true, theme: 0, bottom: 1, marks: true, coords: true, fly: true, guided: false,
+  quietHalf: 50, timeLimit: 0, face: false, bar: true };
 
 /* ---------- 存储:写不进去时退回内存,页面照常能玩 ---------- */
 const memory = {};
@@ -1265,17 +1380,21 @@ function toast(message) {
 /* ---------- 后台计算 ---------- */
 let workerURL = null;
 /** 返回 {cancel}。不能开后台线程时改在页面线程里算。 */
-function compute(job, done) {
+function compute(job, done, progress) {
   let dead = false, worker = null;
   const local = () => setTimeout(() => { if (!dead) done(runJob(job)); }, 50);
   try {
     if (!workerURL) {
       const source = document.getElementById('core').textContent +
-        '\nonmessage = e => postMessage(runJob(e.data));';
+        '\nonmessage = e => postMessage({ result: runJob(e.data, p => postMessage({ progress: p })) });';
       workerURL = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
     }
     worker = new Worker(workerURL);
-    worker.onmessage = e => { worker.terminate(); if (!dead) done(e.data); };
+    worker.onmessage = e => {
+      if ('progress' in e.data) { if (!dead && progress) progress(e.data.progress); return; }
+      worker.terminate();
+      if (!dead) done(e.data.result);
+    };
     worker.onerror = e => { e.preventDefault(); worker.terminate(); if (!dead) local(); };
     worker.postMessage(job);
   } catch (e) { local(); }
@@ -1289,6 +1408,7 @@ let worker = null, hinter = null, thinking = false, generation = 0, hintFor = -1
 let announced = false, recorded = false, assisted = false, unlockNote = '';
 let playMillis = 0, lastTick = 0, lastStage = -1, jingleUntil = 0, previewing = false, visible = true;
 const timers = new Set();
+let clock = [0, 0, 0], evalWorker = null, evalKey = '', clockAt = 0;
 
 function later(fn, ms) {
   const t = setTimeout(() => { timers.delete(t); fn(); }, ms);
@@ -1298,6 +1418,8 @@ function later(fn, ms) {
 function newGame() {
   const g = new Game();
   g.flyAllowed = store.get('fly');
+  g.quietLimit = store.get('quietHalf') * 2;
+  g.timeLimit = store.get('timeLimit');
   return g;
 }
 const vibrate = ms => {
@@ -1326,6 +1448,8 @@ function stopAi() {
 function reset() {
   announced = recorded = assisted = false;
   playMillis = 0;
+  clock = [0, 0, 0];
+  evalKey = '';
   lastStage = -1;
   board.lastMove = -1;
   board.stopAnimation();
@@ -1350,6 +1474,7 @@ function loadGame() {
     board.game = Game.deserialize(text);
     board.lastMove = store.get('lastMove', -1);
     recorded = store.get('recorded', false);
+    clock = store.get('clock', [0, 0, 0]);
     announced = board.game.over();
   } catch (e) { board.game = newGame(); }
 }
@@ -1361,6 +1486,7 @@ function saveGame() {
   store.set('game', board.game.serialize());
   store.set('lastMove', board.lastMove);
   store.set('recorded', recorded);
+  store.set('clock', clock);
 }
 
 function tick() {
@@ -1433,7 +1559,7 @@ function record() {
   unlockNote = '';
   recorded = true;
   if (puzzle >= 0) {
-    if (g.winner === 1) store.set('puzzle' + puzzle, true);
+    if (g.winner === 1) { store.set('puzzle' + puzzle, true); checkPuzzleAwards(); }
     return;
   }
   if (campaign && !assisted && !g.draw && g.winner === board.bottomColor) {
@@ -1450,18 +1576,122 @@ function record() {
     : mode + (g.draw ? 'd' : g.winner === board.bottomColor ? 'w' : 'l') + (assisted ? 'a' : '');
   stats[key] = (stats[key] || 0) + 1;
   store.set('stats', stats);
+  checkGameAwards(g);
+}
+
+const AWARDS = [
+  ['first', '首战告捷', '赢下一局人机对战'],
+  ['master', '战胜大师', '击败大师级电脑'],
+  ['triple', '三连成三', '一局里成三 3 次以上并获胜'],
+  ['clean', '毫发无伤', '一子未失赢下电脑'],
+  ['comeback', '绝地反击', '只剩 3 子时赢下电脑'],
+  ['quick', '速战速决', '15 回合内赢下电脑'],
+  ['campaign', '闯关通关', '不悔棋、不提示打通全部 5 关'],
+  ['puzzle5', '残局新手', '解出 5 道残局'],
+  ['puzzle30', '残局大师', '解出全部残局'],
+  ['review', '知错能改', '完成一次赛后复盘'],
+];
+function award(id) {
+  const done = store.get('awards', {});
+  if (done[id]) return;
+  done[id] = true;
+  store.set('awards', done);
+  const name = AWARDS.find(a => a[0] === id)[1];
+  setTimeout(() => toast('达成成就:' + name), 300);
+}
+function checkPuzzleAwards() {
+  const n = PUZZLES.filter((p, i) => store.get('puzzle' + i, false)).length;
+  if (n >= 5) award('puzzle5');
+  if (n >= PUZZLES.length) award('puzzle30');
+}
+/** 只有不靠悔棋和提示赢电脑才计入。 */
+function checkGameAwards(g) {
+  const me = board.bottomColor;
+  if (mode === 0 || assisted || g.winner !== me) return;
+  const removals = p => g.history.filter(s => s[29] === 1 && s[26] === p && s[27] === 0).length;
+  const lost = 9 - g.inHand[me] - g.count(me);
+  award('first');
+  if (mode === LEVELS.length) award('master');
+  if (g.endReason === 0) {
+    if (removals(me) >= 3) award('triple');
+    if (lost === 0) award('clean');
+    if (g.inHand[me] === 0 && g.count(me) === 3) award('comeback');
+    if (g.turnsBy(me) <= 15) award('quick');
+  }
+  if (campaign && store.get('cleared')) award('campaign');
+}
+function showAwards() {
+  const done = store.get('awards', {});
+  const list = el('div', { className: 'list' }, ...AWARDS.map(([id, name, how]) =>
+    el('p', { className: done[id] ? '' : 'dim', textContent: (done[id] ? '★ ' : '☆ ') + name + ' — ' + how })));
+  modal('成就(' + AWARDS.filter(a => done[a[0]]).length + '/' + AWARDS.length + ')', list);
+}
+
+function modeName() {
+  return puzzle >= 0 ? '残局 ' + puzzleNo(puzzle) : campaign ? '闯关·' + LEVELS[mode - 1] : MODES[mode];
+}
+
+/** 和棋预警。 */
+function warning() {
+  const g = board.game;
+  if (g.over() || puzzle >= 0) return '';
+  const list = [], left = g.pliesLeft();
+  if (g.seen(g.key()) === 2) list.push('该局面已出现 2 次,再出现一次判和');
+  if (g.threeVsThree()) list.push('3 对 3:再走 ' + left + ' 步无胜负判和');
+  else if (left <= 10) list.push('再走 ' + left + ' 步无吃子判和');
+  return list.join(' · ');
+}
+
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function showInfo() {
+  const g = board.game;
+  let t = modeName();
+  if (g.timeLimit && puzzle < 0) t += ' · 红 ' + mmss(g.timeLimit * 1000 - clock[1]) + ' · 蓝 ' + mmss(g.timeLimit * 1000 - clock[2]);
+  $('info').textContent = t;
+}
+
+function runClock() {
+  const now = performance.now(), dt = clockAt ? now - clockAt : 0, g = board.game;
+  clockAt = now;
+  if (!g.timeLimit || puzzle >= 0 || !visible || g.over() || !g.steps() || document.querySelector('.veil')) return;
+  clock[g.turn] += dt;
+  if (clock[g.turn] >= g.timeLimit * 1000) {
+    stopAi();
+    board.cancelDrag();
+    board.clearHint();
+    g.timeout(g.turn);
+    refresh();
+  } else showInfo();
+}
+
+function updateBar() {
+  const g = board.game, show = store.get('bar') && puzzle < 0;
+  $('bar').hidden = !show;
+  if (!show) return;
+  const set = red => {
+    $('barred').style.width = (50 + 50 * Math.tanh(red / 250)) + '%';
+    $('barlabel').textContent = Math.abs(red) < 80 ? '均势' : red > 0 ? '红方占优' : '蓝方占优';
+  };
+  if (g.over()) { evalKey = ''; set(g.winner === 1 ? WIN : g.winner === 2 ? -WIN : 0); return; }
+  const key = g.serialize();
+  // 电脑思考时不另外占用处理器
+  if (key === evalKey || board.locked) return;
+  evalKey = key;
+  if (evalWorker) evalWorker.cancel();
+  evalWorker = compute({ type: 'eval', save: key, depth: 8, millis: 500 }, r => {
+    if (key === evalKey) set(board.game.turn === 1 ? r.score : -r.score);
+  });
 }
 
 function refresh() {
   const g = board.game;
-  $('mode').textContent = puzzle >= 0 ? '残局 ' + (puzzle + 1) : campaign ? '闯关·' + LEVELS[mode - 1] : MODES[mode];
   const failed = puzzleFailed();
   board.locked = !g.over() && g.turn === aiColor();
   const who = side(g.turn);
   let s;
   if (failed) s = '步数用完,挑战失败';
-  else if (g.draw) s = g.endReason === 2 ? '和棋(双方同意)' : g.repeated ? '和棋(局面重复 3 次)' : '和棋';
-  else if (g.winner) s = (g.endReason === 1 ? side(3 - g.winner) + '认输,' : '') + side(g.winner) + '获胜!';
+  else if (g.draw) s = '和棋(' + g.drawReason() + ')';
+  else if (g.winner) s = (g.endReason ? side(3 - g.winner) + (g.endReason === 3 ? '超时,' : '认输,') : '') + side(g.winner) + '获胜!';
   else if (board.locked) s = who + '思考中…';
   else if (g.removing) s = who + '成三!请吃掉对方一子';
   else if (g.inHand[g.turn] > 0) s = who + '落子';
@@ -1470,6 +1700,10 @@ function refresh() {
   if (puzzle >= 0 && !g.over() && !failed)
     s += ' · 还剩 ' + (PUZZLES[puzzle][2] - g.turnsBy(1) + (g.removing ? 1 : 0)) + ' 步';
   $('status').textContent = s;
+  $('notice').textContent = warning();
+  $('status2').hidden = !(store.get('face') && mode === 0 && puzzle < 0);
+  $('status2').textContent = s + (warning() ? ' · ' + warning() : '');
+  showInfo();
   board.winner = g.winner;
   board.invalidate();
   tick();
@@ -1485,15 +1719,16 @@ function refresh() {
     endEffect();
     const sec = Math.floor(playMillis / 1000);
     const nextStage = unlockNote.startsWith('\n\n已解锁');
-    const nextPuzzle = puzzle >= 0 && g.winner === 1 && puzzle + 1 < PUZZLES.length;
+    const nextPuzzle = puzzle >= 0 && g.winner === 1 && puzzleNo(puzzle) < PUZZLES.length;
     modal(s, result() + '\n\n步数:' + g.steps() + '\n用时:' + Math.floor(sec / 60) + ' 分 ' + sec % 60 + ' 秒' + unlockNote,
-      [['回放', replay], ['看看棋盘'], [nextStage ? '下一关' : nextPuzzle ? '下一题' : '再来一局', () => {
+      [...(puzzle >= 0 ? [] : [['复盘', openReview]]), ['回放', replay], ['看看棋盘'], [nextStage ? '下一关' : nextPuzzle ? '下一题' : '再来一局', () => {
         if (nextStage) setMode(mode + 1, true);
-        else if (nextPuzzle) startPuzzle(puzzle + 1);
+        else if (nextPuzzle) startPuzzle(PUZZLE_ORDER[puzzleNo(puzzle)]);
         else restart();
       }]]);
   }
   updateStage();
+  updateBar();
   if (board.locked && !failed && !thinking && visible) think();
 }
 
@@ -1627,12 +1862,22 @@ function setMode(which, asCampaign) {
   restart();
 }
 
+/** 选电脑对手后再选执子颜色。 */
+function chooseColor(then) {
+  choices('选择先后手', [['执红(先手)', board.bottomColor === 1], ['执蓝(后手)', board.bottomColor === 2]], i => {
+    board.bottomColor = i + 1;
+    store.set('bottom', board.bottomColor);
+    then();
+  });
+}
+
 function chooseMode() {
   if (puzzle >= 0) exitPuzzle();
   const items = [...MODES, '闯关模式'].map((n, i) => [n, campaign ? i === MODES.length : i === mode]);
   choices('选择模式(切换后重新开局)', items, i => {
     if (i === MODES.length) chooseStage();
-    else if (i !== mode || campaign) setMode(i, false);
+    else if (i === 0) setMode(0, false);
+    else chooseColor(() => setMode(i, false));
   });
 }
 
@@ -1640,7 +1885,7 @@ function chooseStage() {
   const unlocked = store.get('unlocked'), cleared = store.get('cleared');
   choices('闯关:赢了解锁下一关(悔棋或提示后不计)', LEVELS.map((n, i) =>
     ['第 ' + (i + 1) + ' 关 ' + n + (i + 1 > unlocked ? '(未解锁)' : '') + (i + 1 < unlocked || cleared ? ' ✓' : ''), false]),
-  i => { if (i + 1 > unlocked) toast('先通过上一关'); else setMode(i + 1, true); });
+  i => { if (i + 1 > unlocked) toast('先通过上一关'); else chooseColor(() => setMode(i + 1, true)); });
 }
 
 function swapColors() {
@@ -1653,10 +1898,25 @@ function swapColors() {
   if (mode !== 0 && started()) confirmBox('交换颜色后将重新开局,继续吗?', swap); else swap();
 }
 
+/* 题库按步数分组后的显示顺序;存档仍用题库下标。 */
+const PUZZLE_ORDER = PUZZLES.map((p, i) => i).sort((a, b) => PUZZLES[a][2] - PUZZLES[b][2] || a - b);
+const puzzleNo = i => PUZZLE_ORDER.indexOf(i) + 1;
+
 function puzzleMenu() {
-  const items = PUZZLES.map((p, i) =>
-    ['第 ' + (i + 1) + ' 题:' + p[2] + ' 步取胜' + (store.get('puzzle' + i, false) ? ' ✓' : ''), i === puzzle]);
-  choices('残局挑战(红方先走)', items, startPuzzle, puzzle >= 0 ? [['退出残局', exitPuzzle]] : []);
+  let dialog;
+  const list = el('div', { className: 'list' });
+  for (const [title, steps] of [['初级 · 2 步', 2], ['中级 · 3 步', 3], ['高级 · 4 步', 4]]) {
+    list.append(el('h3', { textContent: title }));
+    PUZZLES.forEach((p, i) => {
+      if (p[2] !== steps) return;
+      list.append(el('button', {
+        textContent: '第 ' + puzzleNo(i) + ' 题' + (store.get('puzzle' + i, false) ? ' ✓' : ''),
+        className: i === puzzle ? 'checked' : '',
+        onclick: () => { dialog.close(); startPuzzle(i); },
+      }));
+    });
+  }
+  dialog = modal('残局挑战(红方先走)', list, [...(puzzle >= 0 ? [['退出残局', exitPuzzle]] : []), ['取消']]);
 }
 
 function startPuzzle(index) {
@@ -1710,10 +1970,16 @@ function offerDraw() {
   };
   if (mode === 0) confirmBox('双方都同意和棋吗?', agree);
   else if (g.turn === aiColor()) toast('请在轮到你时提议');
+  else if (g.inHand[1] + g.inHand[2] > 0) toast('棋子落完后才能向电脑求和');
   else {
-    const ai = aiColor();
-    if (g.inHand[1] + g.inHand[2] > 0 || g.count(ai) > g.count(3 - ai)) toast(LEVELS[mode - 1] + '不同意和棋');
-    else confirmBox('向电脑提议和棋?', agree);
+    const gen = generation;
+    toast(LEVELS[mode - 1] + '正在分析局面…');
+    compute({ type: 'eval', save: g.serialize(), depth: 12, millis: 1000 }, r => {
+      if (gen !== generation || g !== board.game || g.over()) return;
+      // r.score 是玩家视角;电脑占优就拒绝
+      if (-r.score > 60) toast(LEVELS[mode - 1] + '认为自己占优,不同意和棋');
+      else confirmBox(LEVELS[mode - 1] + '同意和棋,确定结束本局吗?', agree);
+    });
   }
 }
 
@@ -1735,8 +2001,7 @@ function showRecord() {
   modal('棋谱(x 表示吃子)', area, [['复制', copy, true], ['关闭']]);
 }
 
-function replay() {
-  const source = board.game;
+function replay(source = board.game) {
   if (!source.steps()) { toast('还没有走棋'); return; }
   const snapshot = Game.deserialize(source.serialize()), total = snapshot.steps();
   const canvas = el('canvas', { className: 'mini' }), label = el('p', { className: 'center' });
@@ -1766,8 +2031,124 @@ function replay() {
   };
   const bar = el('div', { className: 'row' }, ...[['开头', step(() => 0)], ['上一步', step(() => at - 1)],
     ['下一步', step(() => at + 1)], ['播放', play]].map(([t, f]) => el('button', { textContent: t, onclick: f })));
-  modal('对局回放', el('div', {}, label, canvas, bar), [['关闭']], { onClose: stop });
+  let dialog;
+  const resume = () => {
+    const g = Game.deserialize(snapshot.serialize());
+    while (g.steps() > at && g.undo()) { /* 退到选中的那一步 */ }
+    if (g.over()) { toast('这一步已经分出结果,请往前退'); return; }
+    confirmBox('从第 ' + at + ' 步接着下?当前对局会被替换,本局按辅助对局计。', () => {
+      dialog.close();
+      continueFrom(g);
+    });
+  };
+  dialog = modal('对局回放', el('div', {}, label, canvas, bar),
+    [['从这一步接着下', resume, true], ['关闭']], { onClose: stop });
   show();
+}
+
+function continueFrom(g) {
+  stopAi();
+  puzzle = -1;
+  campaign = false;
+  store.set('campaign', false);
+  board.bottomColor = store.get('bottom');
+  board.game = g;
+  reset();
+  assisted = true;
+  refresh();
+}
+
+/* ---------- 收藏 ---------- */
+function saveFavorite() {
+  const g = board.game;
+  if (puzzle >= 0) { toast('残局不用收藏'); return; }
+  if (!g.steps()) { toast('还没有走棋'); return; }
+  const list = store.get('favorites', []);
+  if (list.some(f => f.save === g.serialize())) { toast('这局已经收藏过'); return; }
+  if (list.length >= 30) { toast('最多收藏 30 局,请先删除一些'); return; }
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  list.unshift({ save: g.serialize(), name: (d.getMonth() + 1) + '-' + d.getDate() + ' ' + pad(d.getHours()) + ':' +
+    pad(d.getMinutes()) + ' · ' + MODES[mode] + ' · ' + g.steps() + ' 步' });
+  store.set('favorites', list);
+  toast('已收藏');
+}
+function showFavorites() {
+  const list = store.get('favorites', []);
+  if (!list.length) { toast('收藏夹是空的'); return; }
+  choices('收藏夹', list.map(f => [f.name, false]), i => {
+    const f = list[i];
+    modal(f.name, '', [['删除', () => confirmBox('删除这局收藏吗?', () => {
+      list.splice(i, 1);
+      store.set('favorites', list);
+    })], ['取消'], ['回放', () => {
+      try { replay(Game.deserialize(f.save)); } catch (e) { toast('这条记录已损坏'); }
+    }]]);
+  });
+}
+
+/* ---------- 赛后复盘 ---------- */
+const moveText = m => (m.from >= 0 ? pointName(m.from) + '-' : '落 ') + pointName(m.to) + (m.remove >= 0 ? ' 吃 ' + pointName(m.remove) : '');
+
+function openReview() {
+  const g = board.game;
+  if (puzzle >= 0) { toast('残局不做复盘'); return; }
+  if (!g.over()) { toast('对局结束后才能复盘'); return; }
+  const text = el('p', { textContent: '分析中… 0%' }), list = el('div', { className: 'list' });
+  const snapshot = Game.deserialize(g.serialize()), bottom = board.bottomColor;
+  let job = null;
+  modal('赛后复盘', el('div', {}, text, list), [['关闭']], { onClose: () => job && job.cancel() });
+  job = compute({ type: 'review', save: snapshot.serialize() }, r => {
+    const count = p => r.mistakes.filter(m => m.turn === p).length;
+    text.textContent = '共分析 ' + r.turns + ' 回合。红方失误 ' + count(1) + ' 处,蓝方失误 ' + count(2) + ' 处。' +
+      (r.mistakes.length ? '点一条查看更好的走法。' : '没有发现明显失误。') + '\n分析深度有限,结论仅供参考。';
+    for (const m of r.mistakes)
+      list.append(el('button', {
+        textContent: '第 ' + m.number + ' 回合 ' + (m.turn === 1 ? '红 ' : '蓝 ') + moveText(m) + ' · ' + m.tag,
+        onclick: () => showMistake(snapshot, m, bottom),
+      }));
+    award('review');
+  }, p => { text.textContent = '分析中… ' + p + '%'; });
+}
+
+function showMistake(game, m, bottom) {
+  const canvas = el('canvas', { className: 'mini' });
+  const view = new Board(canvas, { interactive: false });
+  view.locked = true;
+  view.bottomColor = bottom;
+  view.game = game.frame(m.step);
+  if (m.best) { view.hintFrom = m.best.from; view.hintTo = m.best.to; view.hintRemove = m.best.remove; }
+  const info = '实际走法:' + moveText(m) + '\n建议走法(图中紫色标记):' + (m.best ? moveText(m.best) : '无');
+  modal((m.turn === 1 ? '红方' : '蓝方') + ' · ' + m.tag, el('div', {}, el('p', { textContent: info }), canvas), [['返回']]);
+  view.invalidate();
+}
+
+/* ---------- 菜单 ---------- */
+const TIMES = [[0, '不限时'], [300, '每方 5 分钟'], [600, '每方 10 分钟']];
+function chooseTime() {
+  choices('限时对局(超时判负)', TIMES.map(([v, n]) => [n, v === store.get('timeLimit')]), i => {
+    store.set('timeLimit', TIMES[i][0]);
+    if (puzzle < 0 && !board.game.steps()) { board.game.timeLimit = TIMES[i][0]; refresh(); }
+    else toast('限时从下一局生效');
+  });
+}
+
+function openMenu() {
+  let dialog;
+  const item = (label, action) => el('button', { textContent: label, onclick: () => { dialog.close(); action(); } });
+  dialog = modal('菜单', el('div', { className: 'grid' },
+    item('模式:' + modeName(), chooseMode),
+    item('残局挑战', puzzleMenu),
+    item('执子:' + (board.bottomColor === 1 ? '红方' : '蓝方'), swapColors),
+    item('限时:' + TIMES.find(t => t[0] === store.get('timeLimit'))[1].replace('每方 ', ''), chooseTime),
+    item('认输', resign),
+    item('求和', offerDraw),
+    item('回放', () => replay()),
+    item('棋谱', showRecord),
+    item('赛后复盘', openReview),
+    item('收藏本局', saveFavorite),
+    item('收藏夹', showFavorites),
+    item('成就', showAwards),
+    item('设置', settings)), [['关闭']]);
 }
 
 const PAGES = [
@@ -1792,11 +2173,12 @@ function tutorial(page) {
 }
 
 function rules() {
-  modal('规则 (v1.07)', '1. 红方先手,双方轮流落子,每人 9 枚。可点击点位,或从己方一侧拖动棋子过去。\n\n' +
+  modal('规则 (v1.08)', '1. 红方先手,双方轮流落子,每人 9 枚。可点击点位,或从己方一侧拖动棋子过去。\n\n' +
     '2. 三子沿直线相连为“成三”,可点击吃掉对方一子。成三中的子受保护,除非对方所有子都在成三中。\n\n' +
     '3. 子落完后,每次沿线移动一格(点选或拖动)。只剩 3 子时可飞到任意空位。\n\n' +
-    '4. 对方少于 3 子或无法移动时获胜。连续各走 50 步无吃子,或同一局面出现 3 次,判和。\n\n' +
-    '5. 人机模式中你执下侧棋子;想让电脑先手,点“换色”。\n\n' +
+    '4. 对方少于 3 子或无法移动时获胜。限时对局超时判负。\n\n' +
+    '和棋:同一局面出现 3 次;连续各走 ' + store.get('quietHalf') + ' 步无吃子;双方各剩 3 子后各走 10 步无胜负;或双方协议。\n\n' +
+    '5. 人机模式中你执下侧棋子,选择对手时可选执红或执蓝。\n\n' +
     '6. 闯关按难度逐关解锁;残局须在限定步数内取胜。飞子规则可在设置中关闭。', [['知道了']]);
 }
 
@@ -1860,6 +2242,15 @@ function settings() {
       if (puzzle < 0 && board.game.steps() === 0) board.game.flyAllowed = on;
       else toast('飞子规则从下一局生效');
     }),
+    toggle('局面优势条', 'bar', () => { evalKey = ''; updateBar(); }),
+    toggle('面对面模式(双人竖屏时对面显示提示)', 'face', refresh),
+    el('label', {}, '无吃子判和:', el('select', {
+      onchange: e => {
+        store.set('quietHalf', Number(e.target.value));
+        if (puzzle < 0 && !board.game.steps()) board.game.quietLimit = store.get('quietHalf') * 2;
+        else toast('限步从下一局生效');
+      },
+    }, ...[30, 50].map(n => el('option', { value: n, textContent: '双方各 ' + n + ' 步', selected: n === store.get('quietHalf') })))),
     button('音乐试听', previewMusic),
     button('战绩统计', showStats),
     theme,
@@ -1881,8 +2272,7 @@ function boot() {
     effect(placed, captured);
     refresh();
   };
-  const actions = { mode: chooseMode, swap: swapColors, puzzle: puzzleMenu, undo, hint, restart: askRestart,
-    resign, draw: offerDraw, replay, record: showRecord, settings };
+  const actions = { undo, hint, restart: askRestart, menu: openMenu };
   for (const [id, action] of Object.entries(actions)) $(id).onclick = action;
   const unlock = () => Sound.unlock();
   document.addEventListener('pointerdown', unlock, true);
@@ -1902,12 +2292,15 @@ function boot() {
     } else {
       visible = true;
       lastTick = 0;
+      clockAt = 0;
+      evalKey = '';
       Sound.resume();
       refresh();
     }
   });
   window.addEventListener('pagehide', () => { tick(); saveGame(); });
   loadGame();
+  setInterval(runClock, 200);
   applyTheme();
   applyMusic();
   refresh();
