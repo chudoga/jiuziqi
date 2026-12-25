@@ -2454,36 +2454,97 @@ function drawEvalChart(hoverIdx = -1) {
   });
 }
 
-function syncResearchInputs(){const g=board.game;$('edRedHand').value=g.inHand[1];$('edBlueHand').value=g.inHand[2];$('edRedCaptured').value=g.captured[1]>=0?g.captured[1]:'';$('edBlueCaptured').value=g.captured[2]>=0?g.captured[2]:'';$('edTurn').value=String(g.turn);$('edRemoving').checked=g.removing;updateResearchDisplay();}
-function updateResearchDisplay(){const g=board.game;const name=researchMode.phase==='editing'?'摆局编辑中':researchMode.phase==='analysis'?(liveAnalyze?'实时分析中':'研究分析（引擎暂停）'):researchMode.phase==='play'?'研究局对弈中':'未开启';$('researchBanner').hidden=!researchMode.active;$('researchSummary').textContent='研究模式：'+name;$('researchCounts').textContent='红方：棋盘 '+g.count(1)+' · 待摆 '+g.inHand[1]+' · 已吃 '+(g.captured[1]<0?'未确认':g.captured[1])+'　｜　黑方：棋盘 '+g.count(2)+' · 待摆 '+g.inHand[2]+' · 已吃 '+(g.captured[2]<0?'未确认':g.captured[2]);$('edRedBoardCount').textContent=g.count(1);$('edBlueBoardCount').textContent=g.count(2);$('edRedPhase').textContent=g.inHand[1]>0?'布子中':'已完成布子';$('edBluePhase').textContent=g.inHand[2]>0?'布子中':'已完成布子';const editing=researchMode.phase==='editing';document.querySelectorAll('#editorTools button,#editorPanel input,#editorPanel select,#edMirrorBtn').forEach(n=>n.disabled=researchMode.active&&!editing);$('edReturnEditBtn').hidden=!researchMode.active||editing;$('researchReturnBtn').hidden=!researchMode.active||editing;}
-function toggleEditor(open){
-  if(open){
-    if(!board.editorMode){editorReturnMode=mode;editorReturnCampaign=campaign;editorReturnBottomColor=board.bottomColor;}
-    stopAi();multiKey='';researchMode={active:true,phase:'editing'};board.editorMode=true;$('editorPanel').hidden=false;puzzle=-1;
-    mainLineSave=null;branchReturnSnapshot=null;activeStep=-1;$('branchBanner').hidden=true;board.clearHint();board.multiArrows=[];board.previewMove=null;
-    editorTool=1;updateEditorToolButtons();syncResearchInputs();validateEditorBoard();switchTab('control');
-  }else{
-    researchMode={active:false,phase:'inactive'};board.editorMode=false;$('editorPanel').hidden=true;
-    mode=editorReturnMode;campaign=editorReturnCampaign;board.bottomColor=editorReturnBottomColor;
-  }
-  updateResearchDisplay();refresh();
+
+function syncResearchInputs(){updateEditorTurnButtons();updateResearchDisplay();}
+function updateResearchDisplay(){
+  const editing=researchMode.active&&researchMode.phase==='editing';
+  $('researchBanner').hidden=!researchMode.active||editing;
+  if(researchMode.active)$('researchSummary').textContent=researchMode.phase==='play'?'研究局对弈中':'研究局分析中';
 }
-function returnToResearchEditor(){if(!researchMode.active)return;stopAi();researchMode.phase='editing';board.editorMode=true;$('editorPanel').hidden=false;syncResearchInputs();switchTab('control');validateEditorBoard();refresh();}
+function updateEditorTurnButtons(){
+  const red=board.game.turn===1;
+  $('edRedFirst').classList.toggle('selected',red);$('edBlackFirst').classList.toggle('selected',!red);
+}
+function moveEditorWindow(open){
+  const app=$('app'),stage=$('stage'),panel=$('editorPanel');
+  if(open){
+    $('editorStageSlot').append(stage);$('editorPanelSlot').append(panel);
+    $('editorVeil').hidden=false;editorWindowOpen=true;
+    requestAnimationFrame(()=>board.invalidate());
+  }else{
+    $('editorVeil').hidden=true;
+    app.insertBefore(stage,$('side'));$('editorPanelPlaceholder').append(panel);
+    editorWindowOpen=false;requestAnimationFrame(()=>board.invalidate());
+  }
+}
 function updateEditorToolButtons(){
   document.querySelectorAll('#editorTools button').forEach(b=>b.classList.toggle('selected',b.dataset.tool==='auto'?(editorTool===1||editorTool===2):Number(b.dataset.tool)===editorTool));
-  const auto=$('editorTools').querySelector('[data-tool="auto"]');
-  if(auto)auto.textContent='自动交替（'+(editorTool===1?'红先':'黑先')+'）';
+}
+function toggleEditor(open){
+  if(open){
+    if(editorWindowOpen)return;
+    editorReturnMode=mode;editorReturnCampaign=campaign;editorReturnBottomColor=board.bottomColor;
+    editorOriginalSave=board.game.serialize();
+    stopAi();if(reviewWorker)reviewWorker.cancel();if(curveTimer)clearTimeout(curveTimer);
+    board.game=newGame();board.editorMode=true;board.locked=false;
+    researchMode={active:false,phase:'inactive'};puzzle=-1;
+    board.lastMove=-1;board.multiArrows=[];board.previewMove=null;board.clearHint();
+    editorTool=1;updateEditorToolButtons();updateEditorTurnButtons();
+    $('edValidation').textContent='红方先摆；放置后自动切换黑方。';$('edValidation').style.color='#2E7D32';
+    moveEditorWindow(true);refresh();
+  }else{
+    if(!editorWindowOpen)return;
+    board.editorMode=false;
+    if(editorOriginalSave)board.game=Game.deserialize(editorOriginalSave);
+    mode=editorReturnMode;campaign=editorReturnCampaign;board.bottomColor=editorReturnBottomColor;
+    researchMode={active:false,phase:'inactive'};editorOriginalSave=null;
+    moveEditorWindow(false);refresh();
+  }
 }
 function completeEditor(){
   if(!validateEditorBoard())return;
-  const customSave=board.game.serialize();
-  stopAi();board.editorMode=false;$('editorPanel').hidden=true;researchMode={active:true,phase:'play'};
+  const save=board.game.serialize();
+  board.editorMode=false;researchMode={active:false,phase:'inactive'};
   mode=editorReturnMode;campaign=editorReturnCampaign;board.bottomColor=editorReturnBottomColor;
-  store.set('bottom',board.bottomColor);store.set('mode',mode);store.set('campaign',campaign);
-  puzzle=-1;board.game=Game.deserialize(customSave);reset();updateResearchDisplay();refresh();
+  editorOriginalSave=null;moveEditorWindow(false);
+  board.game=Game.deserialize(save);reset();refresh();
 }
-
-function validateEditorBoard(){const g=board.game;const h1=$('edRedHand').value.trim(),h2=$('edBlueHand').value.trim(),c1=$('edRedCaptured').value.trim(),c2=$('edBlueCaptured').value.trim(),isCount=v=>/^\d+$/.test(v)&&Number(v)<=9;const msg=$('edValidation');if(!isCount(h1)||!isCount(h2)||(c1!==''&&!isCount(c1))||(c2!==''&&!isCount(c2))){msg.style.color='#D32F2F';msg.textContent='数量必须填写 0 到 9 之间的整数；已被吃数量可留空表示未知';return false;}g.inHand[1]=Number(h1);g.inHand[2]=Number(h2);g.captured[1]=c1===''?-1:Number(c1);g.captured[2]=c2===''?-1:Number(c2);g.turn=Number($('edTurn').value)===2?2:1;g.removing=$('edRemoving').checked;g.winner=0;g.draw=false;g.endReason=0;g.history=[];g.positions=[g.key()];const r=g.count(1),b=g.count(2),rt=r+g.inHand[1]+g.captured[1],bt=b+g.inHand[2]+g.captured[2];updateResearchDisplay();if(Math.abs(g.inHand[1]-g.inHand[2])>1){msg.style.color='#D32F2F';msg.textContent='布子顺序错误：双方待摆数量差距最多只能为 1 枚';return false;}if(g.captured[1]<0||g.captured[2]<0){msg.style.color='#EF6C00';msg.textContent='已被吃数量尚未确认。请手动填写，不能把未摆棋子自动算作已被吃。';return false;}if(rt!==9||bt!==9){msg.style.color='#D32F2F';msg.textContent=`棋子数量不守恒：红方 ${r}+${g.inHand[1]}+${g.captured[1]}=${rt}，黑方 ${b}+${g.inHand[2]}+${g.captured[2]}=${bt}；每方必须恰好为 9`;return false;}if(g.removing&&g.count(3-g.turn)===0){msg.style.color='#D32F2F';msg.textContent='非法吃子态：对方盘面无子可吃';return false;}msg.style.color='#2E7D32';msg.textContent=`局面合法：红 ${r}+${g.inHand[1]}+${g.captured[1]}，黑 ${b}+${g.inHand[2]}+${g.captured[2]}；待摆差距符合规则`;return true;}
+function validateEditorBoard(){
+  const g=board.game,msg=$('edValidation'),h1=g.inHand[1],h2=g.inHand[2],c1=g.captured[1],c2=g.captured[2],r=g.count(1),b=g.count(2);
+  if(Math.abs(h1-h2)>1){msg.style.color='#D32F2F';msg.textContent='待摆棋子数量差距超过 1，不能完成摆棋。';return false;}
+  if(r+h1+c1!==9||b+h2+c2!==9){msg.style.color='#D32F2F';msg.textContent='棋子数量不守恒：棋盘、棋盒和已被吃数量必须合计为每方 9 枚。';return false;}
+  if(g.removing&&g.count(3-g.turn)===0){msg.style.color='#D32F2F';msg.textContent='当前吃子阶段没有可吃的对方棋子。';return false;}
+  msg.style.color='#2E7D32';msg.textContent='局面合法，可以完成。';return true;
+}
+function setEditorTurn(color){board.game.turn=color;updateEditorTurnButtons();board.invalidate();}
+function editorEraseTray(color){
+  const g=board.game;if(editorTool!==0){toast('请先选择擦除，再点击棋盒中的棋子');return;}
+  if(g.inHand[color]<=0)return;
+  const next=[0,g.inHand[1],g.inHand[2]];next[color]--;
+  if(Math.abs(next[1]-next[2])>1){toast('擦除后双方待摆棋子数量差距不能超过 1');return;}
+  g.inHand[color]--;g.captured[color]++;validateEditorBoard();board.invalidate();
+}
+function editorTapPoint(pt){
+  const g=board.game,old=g.board[pt];
+  if(editorTool===0){
+    if(!old)return;
+    const next=[0,g.inHand[1],g.inHand[2]];next[old]++;
+    if(Math.abs(next[1]-next[2])>1){toast('擦除后双方待摆棋子数量差距不能超过 1');return;}
+    if(next[old]+g.count(old)-1+g.captured[old]>9){toast('该方棋盒已满，无法擦除');return;}
+    g.board[pt]=0;g.inHand[old]++;validateEditorBoard();board.invalidate();return;
+  }
+  const color=editorTool;
+  if(old!==0){toast('该位置已有棋子，请先擦除');return;}
+  if(g.inHand[color]<=0){toast((color===1?'红':'黑')+'方棋盒中没有可摆棋子');return;}
+  const next=[0,g.inHand[1],g.inHand[2]];next[color]--;
+  if(Math.abs(next[1]-next[2])>1){toast('放置后双方待摆棋子数量差距不能超过 1');return;}
+  g.inHand[color]--;g.board[pt]=color;editorTool=3-color;updateEditorToolButtons();validateEditorBoard();board.invalidate();
+}
+function clearEditorBoard(){
+  const g=board.game,next=[0,g.inHand[1]+g.count(1),g.inHand[2]+g.count(2)];
+  if(Math.abs(next[1]-next[2])>1){toast('清空后双方待摆棋子数量差距超过 1，无法清空');return;}
+  g.inHand[1]=next[1];g.inHand[2]=next[2];g.board.fill(0);editorTool=1;updateEditorToolButtons();validateEditorBoard();board.invalidate();
+}
 
 function openFenDialog(action='both'){
   const fen=board.game.toFEN(),url=location.origin+location.pathname+'#fen='+encodeURIComponent(fen);
@@ -3294,31 +3355,8 @@ function boot() {
     refresh();
   };
 
-  board.onEditorTap = pt => {
-    const g = board.game;
-    const oldColor = g.board[pt];
-    const newColor = editorTool === 'clear' ? 0 : Number(editorTool);
-    const nextHand=[0,g.inHand[1],g.inHand[2]];
-    if(editorTool==='clear'){for(let color=1;color<=2;color++)nextHand[color]+=g.count(color);}
-    else if(oldColor!==newColor){if(oldColor!==0)nextHand[oldColor]++;if(newColor!==0)nextHand[newColor]--;}
-    if (editorTool !== 0 && editorTool !== 'clear' && Math.abs(nextHand[1]-nextHand[2])>1){toast('放置后双方待摆棋子数量差距不能超过 1；擦除不受此限制');return;}
-    if (editorTool === 'clear') {
-      for (let color = 1; color <= 2; color++)
-        g.inHand[color] = Math.min(9, g.inHand[color] + g.count(color));
-      g.board.fill(0);
-    } else if (oldColor !== newColor) {
-      if (newColor !== 0 && g.inHand[newColor] <= 0) {
-        toast((newColor === 1 ? '红' : '黑') + '方没有可放置的备用棋子');
-        return;
-      }
-      if (oldColor !== 0) g.inHand[oldColor] = Math.min(9, g.inHand[oldColor] + 1);
-      if (newColor !== 0) g.inHand[newColor]--;
-      g.board[pt] = newColor;
-    }
-    if((editorTool===1||editorTool===2)&&oldColor!==newColor&&newColor!==0){editorTool=3-editorTool;updateEditorToolButtons();}
-    syncResearchInputs();validateEditorBoard();
-    board.invalidate();
-  };
+  board.onEditorTap=editorTapPoint;
+  board.onEditorTrayTap=editorEraseTray;
 
   const actions = { undo, hint, restart: askRestart, menu: openMenu };
   for (const [id, action] of Object.entries(actions)) $(id).onclick = action;
