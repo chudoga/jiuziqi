@@ -20,6 +20,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 #buttons { flex: none; }
 .row { display: flex; gap: 5px; margin-top: 5px; }
 .row button { flex: 1; min-width: 0; }
+button[data-icon]::before { content: attr(data-icon); display:inline-block; margin-right:4px; }
+@media(max-width:520px){button[data-icon]{font-size:0!important;padding-left:5px;padding-right:5px}button[data-icon]::before{font-size:13px;margin:0 3px 0 0}button[data-icon]::after{content:attr(data-short);font-size:12px}}
+@media(max-width:360px){button[data-icon]::after{content:none}button[data-icon]::before{margin:0;font-size:15px}button[data-icon]{min-width:34px}}
 button { font: inherit; font-size: 13px; padding: 8px 4px; border: 1px solid var(--border); border-radius: 7px;
   background: var(--panel); color: var(--text); cursor: pointer; transition: background .15s, transform .08s; }
 button:hover { background: rgba(255,255,255,0.95); }
@@ -102,7 +105,7 @@ button.active-tab { background: #5D4037; color: #FFF; border-color: #5D4037; fon
 .editor-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .editor-row input[type=number] { width: 50px; padding: 4px; border-radius: 4px; border: 1px solid var(--border); font: inherit; }
 .editor-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}.editor-stat{padding:7px;border:1px solid var(--border);border-radius:7px;background:rgba(0,0,0,.035);line-height:1.75;font-size:12px}.editor-stat b{display:block;margin-bottom:3px}.editor-stat input[type=number]{width:42px;padding:3px;border:1px solid var(--border);border-radius:4px;font:inherit}.editor-stat small{display:block;margin-top:2px;color:#2E7D32;font-weight:600}#researchBanner[hidden]{display:none}
-.research-play-button:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}.research-play-button:not(:disabled):active{transform:translateY(1px);filter:brightness(.94)}@media(max-width:360px){.editor-stats{grid-template-columns:1fr}}
+.research-play-actions{gap:6px}.research-play-button{flex:1;min-width:0;padding:11px 5px;border:0;border-radius:9px;background:linear-gradient(135deg,#7b1fa2,#512da8);color:#fff;font-size:14px;font-weight:700;box-shadow:0 4px 10px rgba(81,45,168,.28)}.research-play-button.human{background:linear-gradient(135deg,#1565c0,#00897b)}.research-play-button:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}.research-play-button:not(:disabled):active{transform:translateY(1px);filter:brightness(.94)}@media(max-width:360px){.editor-stats{grid-template-columns:1fr}}
 
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .grid button { padding: 12px 4px; }
@@ -162,16 +165,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
     <div id="panelWrap">
       <div class="pane active" id="pane-control">
-        <div style="font-size:12px;opacity:.82;line-height:1.55;padding:5px 7px;background:rgba(0,0,0,.04);border-radius:6px;">
-          <div><b>快捷键：</b><code>Space</code> 开关分析 · <code>H</code> 提示 · <code>←/→</code> 步进 · <code>Z</code> 悔棋 · <code>E</code> 摆局</div>
+        <div class="row">
+          <button id="analysisModeBtn" aria-pressed="false">分析模式</button>
+          <button id="openEditorBtn">摆局</button>
         </div>
         <div class="branch-bar" id="branchBanner" hidden>
           <span id="branchLabel"><b>推演分支模式</b> (不覆盖实战存档)</span>
           <button id="exitBranchBtn" style="padding:2px 8px;font-size:12px;background:#FFF;">返回实战主线</button>
         </div>
         <div class="row">
-          <button id="toggleAnalyzeBtn">开启实时分析</button>
-          <button id="openEditorBtn">摆局</button>
+          <button id="toggleAnalyzeBtn" hidden>开启引擎</button>
         </div>
         <div class="row"><button id="shareUrlBtn" style="width:100%;">分享/导入FEN</button></div>
         <div class="editor-box" id="editorPanel" hidden>
@@ -198,11 +201,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
               <option value="1">对弈时我执红</option>
               <option value="2">对弈时我执蓝</option>
             </select>
-            <select id="edOpponent" aria-label="对弈方式"><option value="ai">与大师对弈</option><option value="human">双人对战</option></select>
+            
           </div>
           <div id="edValidation" style="font-size:12px;color:#2E7D32;">局面合法，可开始分析或对弈</div>
-          <div class="row">
-            <button id="edStartPlay" class="research-play-button" style="width:100%;padding:12px 14px;border:0;border-radius:9px;background:linear-gradient(135deg,#7b1fa2,#512da8);color:#fff;font-size:15px;font-weight:700;letter-spacing:.3px;box-shadow:0 4px 10px rgba(81,45,168,.28);">开始大师对弈</button>
+          <div class="row research-play-actions">
+            <button id="edStartHuman" class="research-play-button human" type="button">双人对战</button>
+            <button id="edStartAi" class="research-play-button" type="button">大师对弈</button>
           </div>
         </div>
       </div>
@@ -211,16 +215,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
         <div class="engine-header">
           <span id="engMeta">引擎待命 (点击开启)</span>
           <div style="display:flex;gap:4px;align-items:center;">
-            <select id="pvCountSel" style="font:inherit;font-size:11px;padding:2px 4px;border-radius:4px;border:1px solid var(--border);">
-              <option value="3" selected>Top 3</option>
-              <option value="1">单主线</option>
-            </select>
+            <b style="font-size:11px;white-space:nowrap;">Top 3</b>
             <button id="engSwitchBtn" style="padding:2px 8px;font-size:12px;">开启</button>
           </div>
         </div>
         <div class="pv-list" id="pvList">
           <div style="font-size:12px;opacity:.65;text-align:center;padding:16px 8px;">
-            开启“实时引擎分析”后，将在此显示候选着法、精确分差及主变例推演，并在棋盘绘制多色候选箭头。
+            开启引擎分析后，将在此显示 Top 3 候选着法、精确分差及完整变例步骤；棋盘箭头由“分析模式”独立控制。
           </div>
         </div>
       </div>
@@ -1620,7 +1621,7 @@ class Board {
       } else this.captureAnim = null;
     }
 
-    if (this.multiArrows.length && !game.over() && !this.editorMode) {
+    if (analysisMode && this.multiArrows.length && !game.over() && !this.editorMode) {
       const palette = [
         { line: 'rgba(142, 36, 170, 0.90)', badge: '#8E24AA', w: 10 },
         { line: 'rgba(0, 137, 123, 0.72)', badge: '#00897B', w: 14 },
@@ -1642,7 +1643,7 @@ class Board {
       }
     }
 
-    if (this.previewMove && !game.over()) {
+    if (analysisMode && this.previewMove && !game.over()) {
       const pm = this.previewMove;
       if (pm.from >= 0) this.ring(this.x(pm.from), this.y(pm.from), c * .45, '#8E24AA', c / 10);
       if (pm.to >= 0) this.piece(this.x(pm.to), this.y(pm.to), game.turn, 0.58);
@@ -1843,7 +1844,7 @@ let playMillis = 0, lastTick = 0, lastStage = -1, jingleUntil = 0, previewing = 
 const timers = new Set();
 let clock = [0, 0, 0], evalWorker = null, evalKey = '', clockAt = 0;
 
-let liveAnalyze = false, multiWorker = null, multiKey = '';
+let liveAnalyze = false, analysisMode = false, multiWorker = null, multiKey = '';
 let reviewData = null;
 let reviewTaskId = 0;
 let activeStep = -1;
@@ -1907,7 +1908,12 @@ function reset() {
 }
 
 function restart() {
-  if (board.editorMode) toggleEditor(false);
+  if (board.editorMode || !$('editorPanel').hidden) {
+    board.editorMode = false;
+    $('editorPanel').hidden = true;
+    researchMode = { active: false, phase: 'inactive' };
+    updateResearchDisplay();
+  }
   if (puzzle >= 0) { startPuzzle(puzzle); return; }
   stopAi();
   board.game = newGame();
@@ -2165,9 +2171,8 @@ function toggleLiveAnalyze(forceState) {
     updateResearchDisplay();
   }
   liveAnalyze = forceState !== undefined ? forceState : !liveAnalyze;
-  $('toggleAnalyzeBtn').textContent = liveAnalyze ? '关闭实时分析' : '开启实时分析';
-  $('toggleAnalyzeBtn').className = liveAnalyze ? 'primary' : '';
-  $('engSwitchBtn').textContent = liveAnalyze ? '停止' : '开启';
+  $('engSwitchBtn').textContent = liveAnalyze ? '停止引擎' : '开启引擎';
+  $('engSwitchBtn').className = liveAnalyze ? 'primary' : '';
   if (!liveAnalyze) {
     if (multiWorker) multiWorker.cancel();
     multiKey = '';
@@ -2184,6 +2189,15 @@ function toggleLiveAnalyze(forceState) {
   updateResearchDisplay();
 }
 
+function toggleAnalysisMode(forceState) {
+  analysisMode = forceState !== undefined ? !!forceState : !analysisMode;
+  $('analysisModeBtn').classList.toggle('primary', analysisMode);
+  $('analysisModeBtn').setAttribute('aria-pressed', String(analysisMode));
+  if (!analysisMode) { board.multiArrows = []; board.previewMove = null; }
+  else if (liveAnalyze && !board.editorMode) { multiKey = ''; runLiveMultiPV(); }
+  board.invalidate();
+}
+
 function runLiveMultiPV() {
   if (!liveAnalyze || board.editorMode) return;
   const g = board.game;
@@ -2192,8 +2206,8 @@ function runLiveMultiPV() {
     $('engMeta').textContent = '对局已结束';
     return;
   }
-  const pvCount = Number($('pvCountSel').value) || 3;
-  const key = g.serialize() + '|pv' + pvCount;
+  const pvCount = 3;
+  const key = g.serialize() + '|pv3';
   if (key === multiKey) return;
   multiKey = key;
   if (multiWorker) multiWorker.cancel();
@@ -2216,9 +2230,9 @@ function renderMultiPV(list, turn) {
   const knps = Math.round(top.nodes / Math.max(1, top.elapsed));
   $('engMeta').textContent = `深度 D${top.depth} · ${(top.nodes / 1000).toFixed(1)}k 节点 (${knps} kN/s)`;
 
-  board.multiArrows = list.map((item, idx) => ({
+  board.multiArrows = analysisMode ? list.map((item, idx) => ({
     from: item.from, to: item.to, remove: item.remove, rank: idx + 1, scoreText: formatEvalScore(item.score)
-  }));
+  })) : [];
   board.invalidate();
 
   const redScore = turn === 1 ? top.score : -top.score;
@@ -2230,7 +2244,7 @@ function renderMultiPV(list, turn) {
     const pvStr = item.pv.map(formatMoveStr).join(' → ');
     const card = el('div', {
       className: 'pv-item',
-      onmouseenter: () => { board.previewMove = item; board.invalidate(); },
+      onmouseenter: () => { board.previewMove = analysisMode ? item : null; board.invalidate(); },
       onmouseleave: () => { board.previewMove = null; board.invalidate(); },
       onclick: () => {
         if (!board.locked && !board.game.over()) {
@@ -3106,11 +3120,11 @@ function tutorial(page) {
 function rules() {
   modal('规则与功能说明 (v1.12)', '1. 红方先手,双方轮流落子,每人 9 枚。三子沿直线相连为“成三”,可吃掉对方非成三保护的一子。\n\n' +
     '2. 子落完后沿线移动一格;只剩 3 子时可飞到任意空位。对方少于 3 子或无路可走即获胜。\n\n' +
-    '3. 实时引擎分析:开启后同步计算 Top 3 候选着法并在棋盘绘制多色箭头与主变例。\n\n' +
-    '4. 局势曲线复盘:生成全盘红蓝局势评估曲线,点击任意着法可进入分支推演并一键返回实战主线。\n\n' +
-    '5. 摆局研究:显示棋盘、待摆、已吃三类数量;每方总数必须为 9,双方待摆差最多为 1。\n\n' +
-    '6. 编辑、实时分析与研究对弈状态明确区分,可随时返回摆局编辑;研究统计随吃子更新并写入完整存档。\n\n' +
-    '7. 新版 FEN 保存已吃统计,兼容旧版 6 字段 FEN;未知吃子数必须手动确认。', [['知道了']]);
+    '3. 引擎分析:开启后计算 Top 3 候选着法、评估分数与变例步骤。\n\n4. 分析模式:独立控制是否在棋盘显示候选着法箭头。\n\n' +
+    '5. 局势曲线复盘:生成全盘红蓝局势评估曲线,点击任意着法可进入分支推演并一键返回实战主线。\n\n' +
+    '6. 摆局研究:显示棋盘、待摆、已吃三类数量;每方总数必须为 9,双方待摆差最多为 1。\n\n' +
+    '7. 编辑、实时分析与研究对弈状态明确区分,可随时返回摆局编辑;研究统计随吃子更新并写入完整存档。\n\n' +
+    '8. 新版 FEN 保存已吃统计,兼容旧版 6 字段 FEN;未知吃子数必须手动确认。', [['知道了']]);
 }
 
 function showStats() {
@@ -3198,7 +3212,17 @@ function settings() {
   dialog = modal('设置', body);
 }
 
+function decorateButton(button) {
+  const label=(button.textContent||'').trim(); if(!label||button.dataset.iconDone==='1') return;
+  const t=button.id+' '+label;
+  const rules=[['undo|悔棋','↶','悔棋'],['hint|提示','💡','提示'],['restart|重开','⟲','重开'],['menu|菜单','☰','菜单'],['drawerToggle|面板','▤','面板'],['analysisModeBtn|分析模式','⌁','分析'],['openEditorBtn|摆局','棋','摆局'],['shareUrlBtn|分享','↗','分享'],['engSwitchBtn|引擎','⚙','引擎'],['edStartHuman|双人','👥','双人'],['edStartAi|大师','♟','大师'],['镜像','⇋','镜像'],['编辑','✎','编辑'],['退出','×','退出'],['曲线','▥','曲线'],['红子','🔴','红子'],['蓝子','🔵','蓝子'],['擦除','⌫','擦除'],['清空','▧','清空'],['取消','×','取消'],['关闭|确定','✓','确定'],['保存','▣','保存'],['删除','⌫','删除'],['设置','⚙','设置'],['规则','ⓘ','规则'],['认输','⚑','认输'],['求和','🤝','求和'],['回放','▶','回放'],['收藏','☆','收藏'],['开始|重试','▶','开始']];
+  const found=rules.find(r=>r[0].split('|').some(k=>t.includes(k)));
+  button.dataset.icon=found?found[1]:'•'; button.dataset.short=found?found[2]:Array.from(label).slice(0,2).join(''); button.dataset.iconDone='1';
+}
 function boot() {
+  document.querySelectorAll('button').forEach(decorateButton);
+  const buttonObserver=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('button'))decorateButton(n);if(n.querySelectorAll)n.querySelectorAll('button').forEach(decorateButton);} )));
+  buttonObserver.observe(document.body,{childList:true,subtree:true});
   board = new Board($('board'));
   board.bottomColor = store.get('bottom');
   mode = Math.max(0, Math.min(MODES.length - 1, store.get('mode')));
@@ -3263,9 +3287,8 @@ function boot() {
     drawEvalChart();
   };
 
-  $('toggleAnalyzeBtn').onclick = () => toggleLiveAnalyze();
+  $('analysisModeBtn').onclick = () => toggleAnalysisMode();
   $('engSwitchBtn').onclick = () => toggleLiveAnalyze();
-  $('pvCountSel').onchange = () => { if (liveAnalyze) { multiKey = ''; runLiveMultiPV(); } };
   $('runCurveReviewBtn').onclick = runCurveReview;
   $('shareUrlBtn').onclick = openFenDialog;
   $('exitBranchBtn').onclick = exitBranch;
@@ -3332,22 +3355,22 @@ function boot() {
   $('edRemoving').onchange = validateEditorBoard;
   
   $('researchReturnBtn').onclick=returnToResearchEditor;$('edReturnEditBtn').onclick=returnToResearchEditor;
-  $('edOpponent').onchange = () => { $('edStartPlay').textContent = $('edOpponent').value === 'human' ? '开始双人对战' : '开始大师对弈'; };
-  $('edStartPlay').onclick = () => {
+  const startResearchPlay = opponent => {
     if (!validateEditorBoard()) return;
-    const customSave=board.game.serialize();const mySide=Number($('edPlaySide').value)===2?2:1;const opponent=$('edOpponent').value;
-    board.editorMode=false;researchMode={active:true,phase:'play'};$('editorPanel').hidden=false;updateResearchDisplay();
-    board.bottomColor=mySide;
-    store.set('bottom', mySide);
-    mode = opponent === 'human' ? 0 : 5;
-    campaign = false;
-    puzzle = -1;
-    board.game=Game.deserialize(customSave);reset();updateResearchDisplay();refresh();
+    const customSave=board.game.serialize();
+    const mySide=Number($('edPlaySide').value)===2?2:1;
+    stopAi(); board.editorMode=false; researchMode={active:true,phase:'play'};
+    $('editorPanel').hidden=true; updateResearchDisplay();
+    board.bottomColor=mySide; store.set('bottom',mySide);
+    mode=opponent==='human'?0:5; campaign=false; puzzle=-1;
+    board.game=Game.deserialize(customSave); reset(); updateResearchDisplay(); refresh();
   };
+  $('edStartHuman').onclick=()=>startResearchPlay('human');
+  $('edStartAi').onclick=()=>startResearchPlay('ai');
 
   document.addEventListener('keydown', e => {
     if (document.querySelector('.veil') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-    if (e.code === 'Space') { e.preventDefault(); toggleLiveAnalyze(); }
+    if (e.code === 'Space') { e.preventDefault(); toggleAnalysisMode(); }
     else if (e.key === 'h' || e.key === 'H') hint();
     else if (e.key === 'z' || e.key === 'Z') undo();
     else if (e.key === 'e' || e.key === 'E') toggleEditor(!board.editorMode);
