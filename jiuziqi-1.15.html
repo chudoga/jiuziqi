@@ -1539,8 +1539,13 @@ class Board {
       canvas.addEventListener('pointercancel', () => this.cancelDrag());
       canvas.addEventListener('pointerleave', () => { this.hoverPoint = -1; this.invalidate(); });
     }
-    if (window.ResizeObserver) new ResizeObserver(() => this.invalidate()).observe(canvas);
-    else window.addEventListener('resize', () => this.invalidate());
+    if (window.ResizeObserver) {
+      this.resizeObserver = new ResizeObserver(() => this.invalidate());
+      this.resizeObserver.observe(canvas);
+    } else {
+      this.resizeFallback = () => this.invalidate();
+      window.addEventListener('resize', this.resizeFallback);
+    }
   }
 
   invalidate() {
@@ -1945,6 +1950,33 @@ let curveTimer=null,reviewWorker=null,reviewAutoKey="";
 let branchReturnSnapshot=null;
 let researchMode={active:false,phase:"inactive"};
 let drawerState=0; // 0: 默认, 1: 半屏, 2: 全展开, 3: 收起
+
+const SessionState = {
+  snapshot() {
+    return { mode, campaign, puzzle, aiSide, aiMask, activeStep, mainLineSave, branchOriginStep,
+      researchMode: { ...researchMode }, gamePageActive, editorWindowOpen };
+  },
+  commit(patch = {}) {
+    for (const key of ['mode','campaign','puzzle','aiSide','aiMask','activeStep','mainLineSave','branchOriginStep','researchMode','gamePageActive','editorWindowOpen']) {
+      if (Object.prototype.hasOwnProperty.call(patch, key)) {
+        if (key === 'researchMode') researchMode = { ...patch[key] };
+        else if (key === 'gamePageActive' || key === 'editorWindowOpen' || key === 'campaign') {
+          if (key === 'campaign') campaign = !!patch[key];
+          else if (key === 'gamePageActive') gamePageActive = !!patch[key];
+          else editorWindowOpen = !!patch[key];
+        } else if (key === 'mode') mode = patch[key];
+        else if (key === 'puzzle') puzzle = patch[key];
+        else if (key === 'aiSide') aiSide = patch[key];
+        else if (key === 'aiMask') aiMask = patch[key];
+        else if (key === 'activeStep') activeStep = patch[key];
+        else if (key === 'mainLineSave') mainLineSave = patch[key];
+        else if (key === 'branchOriginStep') branchOriginStep = patch[key];
+      }
+    }
+    store.set('mode', mode); store.set('campaign', campaign);
+    return this.snapshot();
+  }
+};
 
 function later(fn, ms) {
   const t = setTimeout(() => { timers.delete(t); fn(); }, ms);
@@ -2414,8 +2446,7 @@ function jumpToStep(stepIdx) {
     mainLineSave = base.serialize();
     branchReturnSnapshot = mainLineSave;
   }
-  activeStep = stepIdx;
-  branchOriginStep = stepIdx;
+  SessionState.commit({ activeStep: stepIdx, branchOriginStep: stepIdx });
   board.game = base.frame(stepIdx);
   board.clearHint();
   board.multiArrows = [];
@@ -2556,16 +2587,25 @@ function updateEditorTurnButtons(){
   const red=board.game.turn===1;
   $('edRedFirst').classList.toggle('selected',red);$('edBlackFirst').classList.toggle('selected',!red);
 }
+function relocateBoardStage(target, before) {
+  if (!target || !board) return;
+  board.stopAnimation(); board.cancelDrag();
+  if (board.resizeObserver) board.resizeObserver.disconnect();
+  if (before) target.insertBefore($('stage'), before); else target.append($('stage'));
+  requestAnimationFrame(() => {
+    if (board.resizeObserver) board.resizeObserver.observe($('board'));
+    board.invalidate();
+  });
+}
 function moveEditorWindow(open){
-  const app=$('app'),stage=$('stage'),panel=$('editorPanel');
+  const panel=$('editorPanel');
   if(open){
-    $('editorStageSlot').append(stage);$('editorPanelSlot').append(panel);panel.hidden=false;
+    relocateBoardStage($('editorStageSlot'));$('editorPanelSlot').append(panel);panel.hidden=false;
     $('editorVeil').hidden=false;editorWindowOpen=true;
-    requestAnimationFrame(()=>board.invalidate());
   }else{
     $('editorVeil').hidden=true;panel.hidden=true;
-    $('mainArea').insertBefore(stage,$('status2'));$('editorPanelPlaceholder').append(panel);
-    editorWindowOpen=false;requestAnimationFrame(()=>board.invalidate());
+    relocateBoardStage($('mainArea'),$('status2'));$('editorPanelPlaceholder').append(panel);
+    editorWindowOpen=false;
   }
 }
 function updateEditorToolButtons(){
@@ -2870,14 +2910,11 @@ const started = () => board.game.inHand[1] + board.game.inHand[2] < 18 && !board
 
 function setMode(which, asCampaign) {
   if (board.editorMode) toggleEditor(false);
-  mode = which;
-  campaign = asCampaign;
-  store.set('mode', mode);
-  store.set('campaign', campaign);
+  SessionState.commit({ mode: which, campaign: asCampaign });
   restart();
 }
 
-function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();stopAi();aiMask^=(1<<(color-1));mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;store.set('mode',mode);store.set('campaign',false);$('aiRedBtn').classList.toggle('selected',!!(aiMask&1));$('aiBlackBtn').classList.toggle('selected',!!(aiMask&2));$('aiRedBtn').setAttribute('aria-pressed',String(!!(aiMask&1)));$('aiBlackBtn').setAttribute('aria-pressed',String(!!(aiMask&2)));refresh();toast(aiMask===3?'大师 AI 对战大师 AI':aiMask===1?'大师 AI 执红；黑方由你执棋':aiMask===2?'大师 AI 执黑；红方由你执棋':'已切换为本地双人；当前局面保留');}
+function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();stopAi();aiMask^=(1<<(color-1));mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;SessionState.commit({mode,campaign,aiSide,aiMask});$('aiRedBtn').classList.toggle('selected',!!(aiMask&1));$('aiBlackBtn').classList.toggle('selected',!!(aiMask&2));$('aiRedBtn').setAttribute('aria-pressed',String(!!(aiMask&1)));$('aiBlackBtn').setAttribute('aria-pressed',String(!!(aiMask&2)));refresh();toast(aiMask===3?'大师 AI 对战大师 AI':aiMask===1?'大师 AI 执红；黑方由你执棋':aiMask===2?'大师 AI 执黑；红方由你执棋':'已切换为本地双人；当前局面保留');}
 function chooseColor(then) {
   choices('选择先后手', [['执红(先手)', board.bottomColor === 1], ['执黑(后手)', board.bottomColor === 2]], i => {
     board.bottomColor = i + 1;
@@ -2947,9 +2984,10 @@ function openPuzzlePage(){
 }
 
 function startPuzzle(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= PUZZLES.length) { toast('题目编号无效'); return; }
   if (puzzle < 0) saveGame();
   stopAi();
-  puzzle = index;
+  SessionState.commit({ puzzle: index, mode: 0, campaign: false, aiSide: 0, aiMask: 0, activeStep: -1, mainLineSave: null, branchOriginStep: -1 });
   board.game = createPuzzle(index);
   board.bottomColor = 1;
   reset();
@@ -2958,7 +2996,7 @@ function startPuzzle(index) {
 
 function exitPuzzle() {
   stopAi();
-  puzzle = -1;
+  SessionState.commit({ puzzle: -1 });
   board.bottomColor = store.get('bottom');
   board.game = newGame();
   reset();
@@ -3127,12 +3165,13 @@ function readResearchList(key) {
   return Array.isArray(value) ? value.filter(x => x && typeof x === 'object') : [];
 }
 function currentCompleteSave() {
+  const session = SessionState.snapshot();
   return {
     format: 'jiuziqi-complete-save',
     formatVersion: 3,
     appVersion: '1.15',
     savedAt: new Date().toISOString(),
-    mode, campaign, bottomColor: board.bottomColor,
+    ...session, bottomColor: board.bottomColor,
     researchMode: { ...researchMode },
     game: board.game.serialize(),
     mainLineSave, activeStep, branchOriginStep,
@@ -3434,9 +3473,9 @@ function decorateButton(button){
 }
 function openPlayPage(){$('playPage').hidden=false;$('playSetup').hidden=false;$('playGame').hidden=true;selectPlayKind('ai');}
 function selectPlayKind(kind){playKind=kind;$('playKindAI').classList.toggle('selected',kind==='ai');$('playKindLocal').classList.toggle('selected',kind==='local');$('aiSetupOptions').hidden=kind!=='ai';$('localSetupOptions').hidden=kind!=='local';}
-function startPlayGame(){stopAi();puzzle=-1;campaign=false;mainLineSave=null;activeStep=-1;branchOriginStep=-1;board.game=newGame();board.lastMove=-1;board.bottomColor=1;if(playKind==='ai'){mode=playDifficulty;const human=playColor==='random'?(Math.random()<.5?1:2):playColor==='red'?1:2;aiSide=3-human;aiMask=1<<(aiSide-1);board.bottomColor=human;$('playTitle').textContent='人机对弈 · '+LEVELS[mode-1];}else{mode=0;aiSide=0;aiMask=0;board.bottomColor=1;$('playTitle').textContent='本地双人';}store.set('mode',mode);store.set('bottom',board.bottomColor);store.set('campaign',false);reset();gamePageActive=true;$('playSetup').hidden=true;$('playGame').hidden=false;$('stageHomePlaceholder').before($('stage'));$('playBoardSlot').append($('stage'));$('notationHomePlaceholder').before($('notationSection'));$('playNotationSlot').append($('notationSection'));$('notationSection').hidden=false;$('playNotationPanel').hidden=false;playNotationVisible=true;$('playNotationToggle').textContent='隐藏';$('playPage').hidden=false;$('openingOverlay').hidden=false;setTimeout(()=>{$('openingOverlay').hidden=true;board.invalidate();refresh();},1450);}
-function returnHomeFromPlay(){if(mainLineSave)exitBranch();if(gamePageActive){stopAi();gamePageActive=false;mode=0;aiSide=0;aiMask=0;campaign=false;store.set('mode',0);store.set('campaign',false);$('mainArea').insertBefore($('stage'),$('status2'));$('analysisSide').insertBefore($('notationSection'),$('chartSection'));board.invalidate();applyLayoutSettings();}$('playPage').hidden=true;$('openingOverlay').hidden=true;$('analysisPanelBtn').classList.add('active');refresh();}
-function showPlayOptions(){const body=el('div',{className:'grid'},el('button',{textContent:'重新开始本局',onclick:()=>{stopAi();board.game=newGame();reset();refresh();}}),el('button',{textContent:'切换棋谱显示',onclick:()=>{$('playNotationToggle').click();}}),el('button',{textContent:'返回对弈设置',onclick:()=>{stopAi();gamePageActive=false;$('mainArea').insertBefore($('stage'),$('status2'));$('analysisSide').insertBefore($('notationSection'),$('chartSection'));$('playGame').hidden=true;$('playSetup').hidden=false;}}),el('button',{textContent:'返回分析主页',onclick:returnHomeFromPlay}));modal('对弈选项',body,[['关闭']]);}
+function startPlayGame(){stopAi();SessionState.commit({puzzle:-1,campaign:false,mainLineSave:null,activeStep:-1,branchOriginStep:-1});board.game=newGame();board.lastMove=-1;board.bottomColor=1;if(playKind==='ai'){mode=playDifficulty;const human=playColor==='random'?(Math.random()<.5?1:2):playColor==='red'?1:2;aiSide=3-human;aiMask=1<<(aiSide-1);board.bottomColor=human;$('playTitle').textContent='人机对弈 · '+LEVELS[mode-1];}else{mode=0;aiSide=0;aiMask=0;board.bottomColor=1;$('playTitle').textContent='本地双人';}SessionState.commit({mode,campaign:false,aiSide,aiMask,gamePageActive:true});store.set('bottom',board.bottomColor);reset();$('playSetup').hidden=true;$('playGame').hidden=false;relocateBoardStage($('playBoardSlot'));$('playNotationSlot').append($('notationSection'));$('notationSection').hidden=false;$('playNotationPanel').hidden=false;playNotationVisible=true;$('playNotationToggle').textContent='隐藏';$('playPage').hidden=false;$('openingOverlay').hidden=false;setTimeout(()=>{$('openingOverlay').hidden=true;board.invalidate();refresh();},1450);}
+function returnHomeFromPlay(){if(mainLineSave)exitBranch();if(gamePageActive){stopAi();SessionState.commit({gamePageActive:false,mode:0,aiSide:0,aiMask:0,campaign:false});relocateBoardStage($('mainArea'),$('status2'));$('analysisSide').insertBefore($('notationSection'),$('chartSection'));board.invalidate();applyLayoutSettings();}$('playPage').hidden=true;$('openingOverlay').hidden=true;$('analysisPanelBtn').classList.add('active');refresh();}
+function showPlayOptions(){const body=el('div',{className:'grid'},el('button',{textContent:'重新开始本局',onclick:()=>{stopAi();board.game=newGame();reset();refresh();}}),el('button',{textContent:'切换棋谱显示',onclick:()=>{$('playNotationToggle').click();}}),el('button',{textContent:'返回对弈设置',onclick:()=>{stopAi();gamePageActive=false;relocateBoardStage($('mainArea'),$('status2'));$('analysisSide').insertBefore($('notationSection'),$('chartSection'));$('playGame').hidden=true;$('playSetup').hidden=false;}}),el('button',{textContent:'返回分析主页',onclick:returnHomeFromPlay}));modal('对弈选项',body,[['关闭']]);}
 
 function boot() {
   const clickGuard = new WeakMap();
