@@ -2158,6 +2158,7 @@ function formatEvalScore(sc) {
 }
 
 function toggleLiveAnalyze(forceState) {
+  if (board && board.editorMode && forceState !== false) { toast('请先完成摆局并进入实时分析'); return; }
   liveAnalyze = forceState !== undefined ? forceState : !liveAnalyze;
   $('toggleAnalyzeBtn').textContent = liveAnalyze ? '关闭实时分析' : '开启实时分析';
   $('toggleAnalyzeBtn').className = liveAnalyze ? 'primary' : '';
@@ -2176,6 +2177,7 @@ function toggleLiveAnalyze(forceState) {
     multiKey='';
     runLiveMultiPV();
   }
+  updateResearchDisplay();
 }
 
 function runLiveMultiPV() {
@@ -2911,10 +2913,11 @@ function readResearchList(key) {
 function currentCompleteSave() {
   return {
     format: 'jiuziqi-complete-save',
-    formatVersion: 2,
+    formatVersion: 3,
     appVersion: '1.12',
     savedAt: new Date().toISOString(),
     mode, campaign, bottomColor: board.bottomColor,
+    researchMode: { ...researchMode },
     game: board.game.serialize(),
     mainLineSave, activeStep, branchOriginStep,
     playMillis, clock: Array.isArray(clock) ? clock.slice(0,3) : [0,0,0],
@@ -2923,7 +2926,7 @@ function currentCompleteSave() {
 }
 function applyCompleteSave(data) {
   if (!data || typeof data !== 'object' || data.format !== 'jiuziqi-complete-save' ||
-      ![1,2].includes(Number(data.formatVersion)) || typeof data.game !== 'string') {
+      ![1,2,3].includes(Number(data.formatVersion)) || typeof data.game !== 'string') {
     throw new Error('完整存档格式或版本不受支持');
   }
   const restored = Game.deserialize(data.game);
