@@ -2176,6 +2176,11 @@ function boot() {
   applyMusic();
   toggleLiveAnalyze(true);
   refresh();
+  const requestedView = new URLSearchParams(location.search).get('view');
+  if (requestedView === 'play') openPlayPage();
+  else if (requestedView === 'puzzles') openPuzzlePage();
+  else if (requestedView === 'editor') toggleEditor(true);
+  else if (requestedView === 'analysis') toggleAnalysisMode(true);
   if (false && !store.get('guided')) {
     store.set('guided', true);
     tutorial(0);
