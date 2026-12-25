@@ -200,13 +200,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
             <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
               <input type="checkbox" id="edRemoving"> 处于成三吃子阶段
             </label>
-            <select id="edPlaySide">
-              <option value="1">对弈时我执红</option>
-              <option value="2">对弈时我执黑</option>
-            </select>
+
             
           </div>
-          <div id="edValidation" style="font-size:12px;color:#2E7D32;">局面合法，可开始分析或对弈</div>
+          <div id="edValidation" style="font-size:12px;color:#2E7D32;">局面合法，点击完成后按原对战模式开始</div>
           <div class="row research-play-actions"><button id="edComplete" class="research-play-button" type="button">完成</button></div>
         </div>
       </div>
@@ -2457,7 +2454,7 @@ function drawEvalChart(hoverIdx = -1) {
 }
 
 function syncResearchInputs(){const g=board.game;$('edRedHand').value=g.inHand[1];$('edBlueHand').value=g.inHand[2];$('edRedCaptured').value=g.captured[1]>=0?g.captured[1]:'';$('edBlueCaptured').value=g.captured[2]>=0?g.captured[2]:'';$('edTurn').value=String(g.turn);$('edRemoving').checked=g.removing;updateResearchDisplay();}
-function updateResearchDisplay(){const g=board.game;const name=researchMode.phase==='editing'?'摆局编辑中':researchMode.phase==='analysis'?(liveAnalyze?'实时分析中':'研究分析（引擎暂停）'):researchMode.phase==='play'?'研究局对弈中':'未开启';$('researchBanner').hidden=!researchMode.active;$('researchSummary').textContent='研究模式：'+name;$('researchCounts').textContent=`红方：棋盘 ${g.count(1)} · 待摆 ${g.inHand[1]} · 已吃 ${g.captured[1]<0?'未确认':g.captured[1]}　｜　黑方：棋盘 ${g.count(2)} · 待摆 ${g.inHand[2]} · 已吃 ${g.captured[2]<0?'未确认':g.captured[2]}`;$('edRedBoardCount').textContent=g.count(1);$('edBlueBoardCount').textContent=g.count(2);$('edRedPhase').textContent=g.inHand[1]>0?'布子中':'已完成布子';$('edBluePhase').textContent=g.inHand[2]>0?'布子中':'已完成布子';const editing=researchMode.phase==='editing';document.querySelectorAll('#editorTools button,#editorPanel input,#editorPanel select,#edMirrorBtn').forEach(n=>n.disabled=researchMode.active&&!editing);$('edReturnEditBtn').hidden=!researchMode.active||editing;$('researchReturnBtn').hidden=!researchMode.active||editing;$('edStartHuman').disabled=!editing;$('edStartAi').disabled=!editing;}
+function updateResearchDisplay(){const g=board.game;const name=researchMode.phase==='editing'?'摆局编辑中':researchMode.phase==='analysis'?(liveAnalyze?'实时分析中':'研究分析（引擎暂停）'):researchMode.phase==='play'?'研究局对弈中':'未开启';$('researchBanner').hidden=!researchMode.active;$('researchSummary').textContent='研究模式：'+name;$('researchCounts').textContent='红方：棋盘 '+g.count(1)+' · 待摆 '+g.inHand[1]+' · 已吃 '+(g.captured[1]<0?'未确认':g.captured[1])+'　｜　黑方：棋盘 '+g.count(2)+' · 待摆 '+g.inHand[2]+' · 已吃 '+(g.captured[2]<0?'未确认':g.captured[2]);$('edRedBoardCount').textContent=g.count(1);$('edBlueBoardCount').textContent=g.count(2);$('edRedPhase').textContent=g.inHand[1]>0?'布子中':'已完成布子';$('edBluePhase').textContent=g.inHand[2]>0?'布子中':'已完成布子';const editing=researchMode.phase==='editing';document.querySelectorAll('#editorTools button,#editorPanel input,#editorPanel select,#edMirrorBtn').forEach(n=>n.disabled=researchMode.active&&!editing);$('edReturnEditBtn').hidden=!researchMode.active||editing;$('researchReturnBtn').hidden=!researchMode.active||editing;}
 function toggleEditor(open){
   if(open){
     if(!board.editorMode){editorReturnMode=mode;editorReturnCampaign=campaign;editorReturnBottomColor=board.bottomColor;}
@@ -3340,7 +3337,6 @@ function boot() {
 
   $('analysisModeBtn').onclick = () => toggleAnalysisMode();
   $('engSwitchBtn').onclick = () => toggleLiveAnalyze();
-  $('runCurveReviewBtn').onclick = runCurveReview;
   $('shareUrlBtn').onclick=()=>openFenDialog('share');
   $('importFenBtn').onclick=()=>openFenDialog('import');
   $('exitBranchBtn').onclick=exitBranch;
