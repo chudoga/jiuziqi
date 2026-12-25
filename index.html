@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="九子棋 1.14：人机对弈、本地双人、专业引擎分析、棋谱库与局面编辑。">
-<meta name="application-name" content="九子棋 1.14">
+<meta name="description" content="九子棋 1.15：稳定状态管理、专业分析、残局题库与局面研究。">
+<meta name="application-name" content="九子棋 1.15">
 <meta name="theme-color" content="#FFF6E5">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/board-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/board-icon.svg">
-<title>九子棋 1.14 · 专业对弈与研究系统版</title>
+<title>九子棋 1.15 · 稳定架构与研究系统版</title>
 <style>
 :root { --background: #FFF6E5; --text: #3E2723; --panel: rgba(255,255,255,0.78); --panel-solid: #FFFDF8; --border: rgba(91,58,30,0.2); --accent: #D84315; --muted: rgba(0,0,0,.58); color-scheme: light; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -564,7 +564,7 @@ class Game {
   }
 }
 
-// 1.13：统一校验旧版与新版存档，阻止损坏数据进入棋局状态。
+// 1.15：统一校验旧版与新版存档，阻止损坏数据进入棋局状态。
 const deserializeV110 = Game.deserialize;
 Game.deserialize = function(text) {
   if (typeof text !== 'string' || text.length > 2000000) throw new Error('存档为空或超过安全长度');
@@ -769,6 +769,8 @@ class Engine {
     this.flying = flying;
     const slots = 1 << (this.maxDepth < 10 ? 16 : 20);
     this.tt = new Int32Array(slots * 4);
+    this.ttMeta = new Uint8Array(slots);
+    this.ttMove = new Uint32Array(slots);
     this.mask = slots - 1;
     this.moves = []; this.ranks = []; this.killers = [];
     for (let i = 0; i < MAX_PLY; i++) {
@@ -840,8 +842,8 @@ class Engine {
       let h = Math.imul(lo, 0x9E3779B1) ^ Math.imul(hi, 0x85EBCA77);
       h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 13;
       const slot = (h & this.mask) * 4;
-      if (this.tt[slot] !== lo || this.tt[slot + 1] !== hi || this.tt[slot + 3] === 0) break;
-      const m = this.tt[slot + 3] >>> 10;
+      if (this.tt[slot] !== lo || this.tt[slot + 1] !== hi || this.ttMeta[slot >> 2] === 0) break;
+      const m = this.ttMove[slot >> 2];
       if (!m) break;
       // 校验 TT 着法是否在当前盘面合法，避免哈希槽冲突产生非法变例
       const nLegal = generate(co, cp, coh, legalBuf, this.flying);
@@ -976,10 +978,10 @@ class Engine {
     h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 13;
     const slot = (h & this.mask) * 4, tt = this.tt;
     let ttMove = 0;
-    if (tt[slot] === lo && tt[slot + 1] === hi && tt[slot + 3] !== 0) {
-      const meta = tt[slot + 3];
-      ttMove = meta >>> 10;
-      const d = (meta & 255) - 16, flag = (meta >>> 8) & 3;
+    if (tt[slot] === lo && tt[slot + 1] === hi && this.ttMeta[slot >> 2] !== 0) {
+      const meta = this.ttMeta[slot >> 2];
+      ttMove = this.ttMove[slot >> 2];
+      const d = (meta & 63) - 16, flag = (meta >>> 6) & 3;
       let v = tt[slot + 2];
       if (v > WIN - MAX_PLY) v -= ply;
       else if (v < -(WIN - MAX_PLY)) v += ply;
@@ -1043,7 +1045,8 @@ class Engine {
       else if (stored < -(WIN - MAX_PLY)) stored -= ply;
       const flag = best >= beta ? 1 : best <= start ? 2 : 0;
       tt[slot] = lo; tt[slot + 1] = hi; tt[slot + 2] = stored;
-      tt[slot + 3] = (depth + 16) | (flag << 8) | (bestMove << 10);
+      this.ttMeta[slot >> 2] = ((depth + 16) & 63) | ((flag & 3) << 6);
+      this.ttMove[slot >> 2] = bestMove >>> 0;
     }
     return best;
   }
@@ -2940,7 +2943,7 @@ function openPuzzlePage(){
   PUZZLES.forEach((p,i)=>{if(p[2]!==steps)return;const card=document.createElement('article');card.className='puzzle-card';const title=document.createElement('b');title.textContent='第 '+puzzleNo(i)+' 题'+(store.get('puzzle'+i,false)?' ✓':'');const canvas=document.createElement('canvas');canvas.className='puzzle-preview';const info=document.createElement('span');info.textContent='红方先走 · '+steps+' 步取胜';const start=document.createElement('button');start.textContent='开始挑战';start.onclick=()=>{$('puzzlePage').hidden=true;$('app').hidden=false;startPuzzle(i);};card.append(title,canvas,info,start);grid.append(card);drawPuzzlePreview(canvas,i);});
   section.append(grid);host.append(section);
  }
- $('puzzleProgress').textContent=store.get('puzzlesSolved',0)+' 已完成';
+ $('puzzleProgress').textContent=PUZZLES.reduce((n,_,i)=>n+(store.get('puzzle'+i,false)?1:0),0)+' / '+PUZZLES.length+' 已完成';
 }
 
 function startPuzzle(index) {
@@ -3127,7 +3130,7 @@ function currentCompleteSave() {
   return {
     format: 'jiuziqi-complete-save',
     formatVersion: 3,
-    appVersion: '1.13',
+    appVersion: '1.15',
     savedAt: new Date().toISOString(),
     mode, campaign, bottomColor: board.bottomColor,
     researchMode: { ...researchMode },
@@ -3208,7 +3211,7 @@ function exportFullSave() {
     try {
       const blob = new Blob([data],{type:'application/json;charset=utf-8'});
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = 'jiuziqi-1.13-save-' + new Date().toISOString().slice(0,10) + '.json';
+      a.href = url; a.download = 'jiuziqi-1.15-save-' + new Date().toISOString().slice(0,10) + '.json';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url),1000);
       toast('完整存档文件已导出');
     } catch (e) { toast('当前浏览器不支持文件下载，请复制存档文本'); }
@@ -3292,7 +3295,7 @@ const PAGES = [
   ['1/4 落子', '双方各 9 枚棋子,红方先手,轮流放到空点上。可以点击点位,也可以从备用区拖过去。'],
   ['2/4 成三吃子', '三子沿直线相连即“成三”(金色连线),可以吃掉对方一子。对方成三中的子受保护,除非他的子全在成三中。'],
   ['3/4 走子', '18 枚子落完后,每次把一枚己方棋子沿线移到相邻空点。图中绿圈是可走的位置。'],
-  ['4/4 飞子与专业分析', '只剩 3 子时可飞到任意空点。1.13 提供实时 Multi-PV 分析、局势评估曲线与棋谱复盘。'],
+  ['4/4 飞子与专业分析', '只剩 3 子时可飞到任意空点。1.15 提供实时 Multi-PV 分析、局势评估曲线与棋谱复盘。'],
 ];
 function tutorial(page) {
   const canvas = el('canvas', { className: 'mini' });
@@ -3310,7 +3313,7 @@ function tutorial(page) {
 }
 
 function rules() {
-  modal('规则与功能说明 (v1.13)', '1. 红方先手,双方轮流落子,每人 9 枚。三子沿直线相连为“成三”,可吃掉对方非成三保护的一子。\n\n' +
+  modal('规则与功能说明 (v1.15)', '1. 红方先手,双方轮流落子,每人 9 枚。三子沿直线相连为“成三”,可吃掉对方非成三保护的一子。\n\n' +
     '2. 子落完后沿线移动一格;只剩 3 子时可飞到任意空位。对方少于 3 子或无路可走即获胜。\n\n' +
     '3. 引擎分析:开启后计算 Top 3 候选着法、评估分数与变例步骤。\n\n4. 分析模式:独立控制是否在棋盘显示候选着法箭头。\n\n' +
     '5. 局势曲线默认在主页面自动生成，每步走棋后自动更新；可在布局面板中显示或隐藏。\n\n' +
@@ -3441,7 +3444,7 @@ function boot() {
     const b = e.target.closest && e.target.closest('button');
     if (!b || b.disabled) return;
     const now = performance.now(), last = clickGuard.get(b) || 0;
-    if (now - last < 420) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (now - last < 160) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     clickGuard.set(b, now);
   }, true);
   document.querySelectorAll('button').forEach(decorateButton);
@@ -3553,7 +3556,6 @@ function boot() {
   });
 
   window.addEventListener('resize',()=>{if(board)board.invalidate();});
-  window.addEventListener('resize',()=>{if(board)board.invalidate();});
   const unlock = () => Sound.unlock();
   document.addEventListener('pointerdown', unlock, true);
   document.addEventListener('click', unlock, true);
@@ -3580,7 +3582,7 @@ function boot() {
   });
   window.addEventListener('pagehide', () => { tick(); saveGame(); });
   loadGame();
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  if((location.protocol==='https:'||location.protocol==='http:')&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
   setInterval(runClock, 200);
   applyTheme();
   applyMusic();
