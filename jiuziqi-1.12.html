@@ -171,7 +171,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
       <div id="info"></div>
     </div>
 
-    <div id="researchBanner" hidden style="margin:4px 0;padding:7px 9px;border:1px solid rgba(142,36,170,.35);border-radius:7px;background:rgba(142,36,170,.09);font-size:12px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><b id="researchSummary">研究模式：未开启</b><button id="researchReturnBtn" hidden style="padding:3px 8px;font-size:12px;">返回摆局编辑</button></div><div id="researchCounts" style="margin-top:4px;line-height:1.5;font-variant-numeric:tabular-nums;"></div></div>
+    <div id="researchBanner" hidden style="margin:4px 0;padding:7px 9px;border:1px solid rgba(142,36,170,.35);border-radius:7px;background:rgba(142,36,170,.09);font-size:12px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><b id="researchSummary">研究模式：未开启</b><button id="researchReturnBtn" hidden style="padding:3px 8px;font-size:12px;">返回摆棋</button></div><div id="researchCounts" style="margin-top:4px;line-height:1.5;font-variant-numeric:tabular-nums;"></div></div>
     <div class="tabs" id="sideTabs">
       <button data-tab="control" class="active-tab">分析模式</button>
       <button data-tab="engine">引擎分析</button>
@@ -2098,7 +2098,7 @@ function showAwards() {
 }
 
 function modeName() {
-  if (board.editorMode) return '摆局研究';
+  if (board.editorMode) return '摆棋';
   if (mainLineSave) return '分支推演';
   return puzzle >= 0 ? '残局 ' + puzzleNo(puzzle) : campaign ? '闯关·' + LEVELS[mode - 1] : MODES[mode];
 }
@@ -3186,7 +3186,7 @@ function openMenu() {
   dialog = modal('菜单', el('div', { className: 'grid' },
     item('模式:' + modeName(), chooseMode),
     item('残局挑战', puzzleMenu),
-    item('摆局研究', () => toggleEditor(true)),
+    item('摆棋', () => toggleEditor(true)),
     item('分享局面', () => openFenDialog('share')),
     item('导入局面', () => openFenDialog('import')),
     item('执子:' + (board.bottomColor === 1 ? '红方' : '黑方'), swapColors),
@@ -3229,9 +3229,9 @@ function rules() {
   modal('规则与功能说明 (v1.12)', '1. 红方先手,双方轮流落子,每人 9 枚。三子沿直线相连为“成三”,可吃掉对方非成三保护的一子。\n\n' +
     '2. 子落完后沿线移动一格;只剩 3 子时可飞到任意空位。对方少于 3 子或无路可走即获胜。\n\n' +
     '3. 引擎分析:开启后计算 Top 3 候选着法、评估分数与变例步骤。\n\n4. 分析模式:独立控制是否在棋盘显示候选着法箭头。\n\n' +
-    '5. 局势曲线复盘:生成全盘红黑局势评估曲线,点击任意着法可进入分支推演并一键返回实战主线。\n\n' +
-    '6. 摆局研究:显示棋盘、待摆、已吃三类数量;每方总数必须为 9,双方待摆差最多为 1。\n\n' +
-    '7. 编辑、实时分析与研究对弈状态明确区分,可随时返回摆局编辑;研究统计随吃子更新并写入完整存档。\n\n' +
+    '5. 局势曲线默认在主页面自动生成，每步走棋后自动更新；可在布局面板中显示或隐藏。\n\n' +
+    '6. 摆棋窗口使用初始局面，支持红黑交替摆放、棋盘擦除和棋盒擦除；双方待摆差最多为 1。\n\n' +
+    '7. 摆棋窗口中的完成会保存局面，取消会恢复原对局；分析箭头、局势曲线和引擎显示可分别控制。\n\n' +
     '8. 新版 FEN 保存已吃统计,兼容旧版 6 字段 FEN;未知吃子数必须手动确认。', [['知道了']]);
 }
 
