@@ -174,7 +174,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     <div id="panelWrap">
       <div class="pane active" id="pane-control">
         <div class="row">
-          <button id="analysisModeBtn" aria-pressed="false">棋盘箭头</button>
+          <button id="analysisModeBtn" aria-pressed="false">分析模式</button>
           <button id="openEditorBtn">编辑局面</button>
         </div>
         <div class="branch-bar" id="branchBanner" hidden>
@@ -3116,7 +3116,8 @@ function openMenu() {
     item('模式:' + modeName(), chooseMode),
     item('残局挑战', puzzleMenu),
     item('摆局研究', () => toggleEditor(true)),
-    item('FEN 导入/分享', openFenDialog),
+    item('分享局面', () => openFenDialog('share')),
+    item('导入局面', () => openFenDialog('import')),
     item('执子:' + (board.bottomColor === 1 ? '红方' : '黑方'), swapColors),
     item('限时:' + TIMES.find(t => t[0] === store.get('timeLimit'))[1].replace('每方 ', ''), chooseTime),
     item('认输', resign),
