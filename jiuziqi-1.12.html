@@ -58,10 +58,11 @@ button.active-tab { background: #5D4037; color: #FFF; border-color: #5D4037; fon
 #top { flex: none; text-align: center; }
 #notice { font-size: 13px; color: #E65100; min-height: 18px; font-weight: 500; }
 #info { font-size: 13px; opacity: .82; font-variant-numeric: tabular-nums; }
-#bar { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 12px; margin: 4px 0; }
-#bar[hidden], #status2[hidden] { display: none; }
-#barbox { flex: 1; max-width: 240px; height: 8px; border-radius: 4px; background: #1565C0; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.2); }
-#barred { height: 100%; width: 50%; background: #D32F2F; transition: width .35s ease; }
+#bar[hidden], #status2[hidden] { display:none!important; }
+#bar{position:absolute;left:5px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:row;align-items:center;gap:5px;font-size:11px;pointer-events:none}
+#barbox{position:relative;width:9px;height:min(34vh,220px);min-height:90px;border-radius:6px;background:#1565C0;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.24)}
+#barred{position:absolute;left:0;bottom:0;width:100%;height:50%;background:#D32F2F;transition:height .35s ease}
+#barlabel{writing-mode:vertical-rl;letter-spacing:1px;max-height:140px;text-align:center}
 #status2 { flex: none; text-align: center; font-size: 16px; transform: rotate(180deg); padding: 2px 0; }
 
 .tabs { display: flex; gap: 4px; margin: 6px 0; flex: none; }
@@ -103,13 +104,19 @@ button.active-tab { background: #5D4037; color: #FFF; border-color: #5D4037; fon
 .tag-warn { color: #EF6C00; font-weight: 700; }
 .tag-good { color: #2E7D32; font-weight: 700; }
 
-.editor-box[hidden] { display: none !important; }
-.editor-box { display:flex; flex-direction:column; gap:7px; padding:12px; background:var(--panel-solid);
-  border-radius:12px; border:1px solid var(--border); font-size:13px; }
-.editor-box:not([hidden]) { position:relative; left:auto; top:auto; transform:none; width:100%;
-  max-height:min(62vh,620px); overflow-y:auto; z-index:2; box-shadow:none; overscroll-behavior:contain; }
-@media (orientation:portrait){#panelWrap:has(.editor-box:not([hidden])){max-height:56vh!important;}}
-.editor-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.editor-box[hidden]{display:none!important}.editor-box{display:flex;flex-direction:column;gap:8px;padding:8px 0;background:transparent;border:0;font-size:13px}
+.editor-tools{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px}.editor-tools button.selected,.turn-buttons button.selected{background:#8E24AA;color:#fff;border-color:#8E24AA;font-weight:700}
+.turn-buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px}.turn-buttons button{padding:9px}
+#editorVeil{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:10px}
+#editorVeil[hidden]{display:none!important}.editor-dialog{width:min(980px,98vw);max-height:96dvh;overflow:auto;background:var(--panel-solid);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:9px;box-shadow:0 18px 55px rgba(0,0,0,.38)}
+.editor-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.editor-dialog-head b{font-size:17px}.editor-dialog-head span{font-size:12px;opacity:.65}
+#editorStageSlot #stage{height:min(46vh,480px);min-height:210px;flex:none;width:100%;position:relative;border-radius:10px;background:rgba(0,0,0,.025)}
+.editor-howto{border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:rgba(0,0,0,.035)}.editor-howto b{font-size:14px}.editor-howto p{margin:4px 0 0;font-size:12px;line-height:1.55}
+.editor-footer{display:flex;justify-content:flex-end;gap:8px}.editor-footer button{min-width:100px;padding:10px 16px}
+.layout-panel{display:flex;flex-direction:column;gap:8px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel-solid);font-size:12px}
+.layout-panel[hidden]{display:none!important}.layout-panel-head,.layout-position{display:flex;align-items:center;gap:6px}.layout-panel-head{justify-content:space-between}.layout-position span{margin-right:auto}.layout-position button{padding:5px 10px}.layout-position button.selected{background:#5D4037;color:white}.layout-panel label{display:flex;align-items:center;gap:6px}.layout-panel input{width:16px;height:16px}
+#analysisModeBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:64px}#analysisModeBtn::before{order:2;margin:2px 0 0;font-size:16px}#openEditorBtn{font-size:0;min-width:48px}#openEditorBtn::before{font-size:19px;margin:0}
+@media(max-width:520px){.editor-dialog{padding:9px}.editor-howto p{font-size:11px}#editorStageSlot #stage{height:40vh;min-height:190px}}
 .editor-tools button.selected { background: #8E24AA; color: #FFF; border-color: #8E24AA; font-weight: 600; }
 .editor-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .editor-row input[type=number] { width: 50px; padding: 4px; border-radius: 4px; border: 1px solid var(--border); font: inherit; }
@@ -156,13 +163,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 <noscript>请用浏览器打开本文件，并允许运行脚本。</noscript>
 <div id="app">
   <div id="status2" hidden></div>
-  <div id="stage"><canvas id="board"></canvas></div>
+  <div id="stage"><canvas id="board"></canvas><div id="bar" hidden><div id="barbox"><div id="barred"></div></div><span id="barlabel">均势</span></div></div>
   <div id="side">
     <div id="top">
       <div id="status"></div>
       <div id="notice"></div>
       <div id="info"></div>
-      <div id="bar" hidden><div id="barbox"><div id="barred"></div></div><span id="barlabel">均势</span></div>
     </div>
 
     <div id="researchBanner" hidden style="margin:4px 0;padding:7px 9px;border:1px solid rgba(142,36,170,.35);border-radius:7px;background:rgba(142,36,170,.09);font-size:12px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><b id="researchSummary">研究模式：未开启</b><button id="researchReturnBtn" hidden style="padding:3px 8px;font-size:12px;">返回摆局编辑</button></div><div id="researchCounts" style="margin-top:4px;line-height:1.5;font-variant-numeric:tabular-nums;"></div></div>
@@ -174,39 +180,25 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     <div id="panelWrap">
       <div class="pane active" id="pane-control">
         <div class="row">
-          <button id="analysisModeBtn" aria-pressed="false">分析模式</button>
-          <button id="openEditorBtn">编辑局面</button>
+          <button id="analysisModeBtn" aria-pressed="false" title="切换棋盘分析箭头显示">分析</button>
+          <button id="openEditorBtn" aria-label="摆棋" title="打开摆棋窗口">摆棋</button>
+          <button id="layoutToggleBtn" aria-expanded="false" title="设置棋盘位置、局势图和引擎显示">布局⌄</button>
+        </div>
+        <div id="layoutPanel" class="layout-panel" hidden>
+          <div class="layout-panel-head"><b>布局</b><button id="layoutResetBtn" type="button" title="恢复默认布局">恢复默认</button></div>
+          <div class="layout-position"><span>棋盘位置</span><button data-board-align="left" type="button">靠左</button><button data-board-align="center" type="button">居中</button><button data-board-align="right" type="button">靠右</button></div>
+          <label><input id="layoutChartToggle" type="checkbox" checked> 局势图（局势曲线）</label>
+          <label><input id="layoutEngineToggle" type="checkbox" checked> 引擎</label>
         </div>
         <div class="branch-bar" id="branchBanner" hidden>
           <span id="branchLabel"><b>推演分支模式</b> (不覆盖实战存档)</span>
           <button id="exitBranchBtn" style="padding:2px 8px;font-size:12px;background:#FFF;">返回实战主线</button>
         </div>
         <div class="row share-actions"><button id="shareUrlBtn" type="button">分享</button><button id="importFenBtn" type="button">导入</button></div>
-        <div class="editor-box" id="editorPanel" hidden>
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <b>摆局</b>
-            <div style="display:flex;gap:4px;">
-              <button id="edMirrorBtn" style="padding:2px 7px;font-size:12px;">左右镜像</button>
-              <button id="edReturnEditBtn" hidden style="padding:2px 7px;font-size:12px;">返回编辑</button><button id="closeEditorBtn" style="padding:2px 7px;font-size:12px;">退出研究</button>
-            </div>
-          </div>
-          <div class="editor-tools" id="editorTools">
-            <button data-tool="auto" class="selected">自动交替（红先）</button>
-            <button data-tool="0">擦除</button>
-            <button data-tool="clear">清空</button>
-          </div>
-          <div class="editor-stats"><div class="editor-stat"><b>红方棋子统计</b><div>棋盘：<strong id="edRedBoardCount">0</strong> 枚</div><div>待摆：<input type="number" id="edRedHand" min="0" max="9" value="9"> 枚</div><div>已被吃：<input type="number" id="edRedCaptured" min="0" max="9" value="0"> 枚</div><small id="edRedPhase">布子中</small></div><div class="editor-stat"><b>黑方棋子统计</b><div>棋盘：<strong id="edBlueBoardCount">0</strong> 枚</div><div>待摆：<input type="number" id="edBlueHand" min="0" max="9" value="9"> 枚</div><div>已被吃：<input type="number" id="edBlueCaptured" min="0" max="9" value="0"> 枚</div><small id="edBluePhase">布子中</small></div></div>
-          <div class="editor-row"><span style="font-size:12px;opacity:.75;">棋盘 + 待摆 + 已被吃 = 每方 9 枚</span><select id="edTurn"><option value="1">红先走</option><option value="2">黑先走</option></select></div>
-          <div class="editor-row" style="font-size:12px;">
-            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
-              <input type="checkbox" id="edRemoving"> 处于成三吃子阶段
-            </label>
+        <div id="editorPanelPlaceholder"></div>
+      </div>
 
-            
-          </div>
-          <div id="edValidation" style="font-size:12px;color:#2E7D32;">局面合法，点击完成后按原对战模式开始</div>
-          <div class="row research-play-actions"><button id="edComplete" class="research-play-button" type="button">完成</button></div>
-        </div>
+      <div class="pane" id="pane-engine">        </div>
       </div>
 
       <div class="pane" id="pane-engine">
@@ -245,6 +237,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
         <button id="menu">菜单</button>
       </div>
     </div>
+  </div>
+</div>
+<div id="editorVeil" hidden>
+  <div class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+    <div class="editor-dialog-head"><b id="editorTitle">摆棋</b><span>设置完成后返回主页面</span></div>
+    <div id="editorStageSlot"></div>
+    <div class="editor-howto"><b>怎么摆</b><p>默认红方先摆。每成功放下一枚棋子，自动切换到另一方；也可以用“红先 / 黑先”指定下一枚棋子的颜色。选择“擦除”后，点击棋盘上的棋子可将它放回棋盒；点击棋盒中的棋子则将它计为已被吃。无论放置还是擦除，双方待摆棋子数量差距都不能超过 1。点击完成保存局面，点击取消放弃本次摆棋。</p></div>
+    <div id="editorPanelSlot"></div>
+    <div class="editor-footer"><button id="closeEditorBtn" type="button">取消</button><button id="edComplete" class="primary" type="button">完成</button></div>
   </div>
 </div>
 <div id="toast" role="status"></div>
@@ -1429,6 +1430,8 @@ class Board {
     this.frame = 0;
     this.editorMode = false;
     this.onEditorTap = null;
+    this.onEditorTrayTap = null;
+    this.returning = null;
 
     if (this.interactive) {
       canvas.addEventListener('pointerdown', e => this.down(e));
@@ -1449,12 +1452,12 @@ class Board {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     this.wide = w > h * 1.05;
     if (this.wide) {
-      const c = this.cell = Math.min(w / 9.2, h / 7), x0 = (w - c * 9.2) / 2;
+      const c = this.cell = Math.min(w / 9.2, h / 7), free = Math.max(0,w-c*9.2), align=store.get('boardAlign','center'), x0=free*(align==='left'?0:align==='right'?1:.5);
       this.left = x0 + c * 1.6; this.top = (h - c * 6) / 2;
       this.bottomTray = x0 + c * .5; this.topTray = x0 + c * 8.7;
     } else {
       const c = this.cell = Math.min(w / 7, h / 9.2), y0 = (h - c * 9.2) / 2;
-      this.left = (w - c * 6) / 2; this.topTray = y0 + c * .5;
+      const freeX=Math.max(0,w-c*6),align=store.get('boardAlign','center');this.left=freeX*(align==='left'?0:align==='right'?1:.5);this.topTray = y0 + c * .5;
       this.top = y0 + c * 1.6; this.bottomTray = y0 + c * 8.7;
     }
   }
@@ -1463,10 +1466,9 @@ class Board {
   trayLine(color) { return color === this.bottomColor ? this.bottomTray : this.topTray; }
   trayX(color, k) { return this.wide ? this.trayLine(color) : this.left - this.cell / 2 + this.cell * 7 / 9 * (k + .5); }
   trayY(color, k) { return this.wide ? this.top - this.cell / 2 + this.cell * 7 / 9 * (k + .5) : this.trayLine(color); }
-  trayRect(color) {
-    const t = this.trayLine(color), c = this.cell;
-    return this.wide ? [t - c / 2, this.top - c / 2, c, c * 7] : [this.left - c / 2, t - c / 2, c * 7, c];
-  }
+  trayRect(color) { const t=this.trayLine(color),c=this.cell;return this.wide?[t-c/2,this.top-c/2,c,c*7]:[this.left-c/2,t-c/2,c*7,c]; }
+  traySlotAt(px,py){const c=this.cell;for(let color=1;color<=2;color++)for(let k=0;k<this.game.inHand[color];k++){const x=this.trayX(color,k),y=this.trayY(color,k);if(Math.hypot(px-x,py-y)<=c*.42)return color;}return 0;}
+  returnPiecesToTray(done){this.layout();const counts=[0,this.game.inHand[1],this.game.inHand[2]],items=[];for(let color=1;color<=2;color++)for(let i=0;i<24;i++)if(this.game.board[i]===color){const k=counts[color]++;items.push({color,x:this.x(i),y:this.y(i),tx:this.trayX(color,k),ty:this.trayY(color,k)});}if(!items.length){done();return;}this.returning={items,start:performance.now(),duration:480,done};this.invalidate();}
 
   animateMove(from, to) { this.anim = { from, to, start: performance.now() }; this.invalidate(); }
   animateCapture(idx, color) {
@@ -1474,7 +1476,7 @@ class Board {
     this.shakeUntil = performance.now() + 85;
     this.invalidate();
   }
-  stopAnimation() { this.anim = null; this.captureAnim = null; this.shakeUntil = 0; this.invalidate(); }
+  stopAnimation() { this.anim=null;this.captureAnim=null;this.returning=null;this.shakeUntil=0;this.invalidate(); }
   clearHint() { this.hintFrom = this.hintTo = this.hintRemove = -1; this.invalidate(); }
   showBanner(text) { this.banner = text; this.bannerUntil = performance.now() + 1500; this.invalidate(); }
 
@@ -1595,7 +1597,7 @@ class Board {
     const flying = this.anim && now - this.anim.start < 280 ? this.anim : (this.anim = null);
     for (let i = 0; i < 24; i++) {
       const x = this.x(i), y = this.y(i);
-      if (game.board[i] && !(this.dragging && this.source === i) && !(flying && flying.to === i))
+      if (!this.returning && game.board[i] && !(this.dragging && this.source === i) && !(flying && flying.to === i))
         this.piece(x, y, game.board[i]);
       if (i === this.lastMove && game.board[i]) this.ring(x, y, c * .11, '#FFEB3B', c / 13);
       if (this.locked || game.over() || this.editorMode) continue;
@@ -1604,6 +1606,7 @@ class Board {
       else if (game.selected >= 0 && game.canMove(game.selected, i)) this.ring(x, y, c * .28, '#2E7D32', c / 12);
     }
 
+    if(this.returning){const t=Math.min(1,(now-this.returning.start)/this.returning.duration),ease=1-Math.pow(1-t,3);for(const item of this.returning.items)this.piece(item.x+(item.tx-item.x)*ease,item.y+(item.ty-item.y)*ease,item.color,1,1-.18*ease);if(t<1)again=true;else{const done=this.returning.done;this.returning=null;requestAnimationFrame(()=>done());}}
     if (this.hoverPoint >= 0 && !this.locked && !game.over() && !this.dragging && !this.editorMode) {
       const hp = this.hoverPoint;
       if (!game.removing && game.board[hp] === 0 && (game.inHand[game.turn] > 0 || (game.selected >= 0 && game.canMove(game.selected, hp)))) {
@@ -1716,11 +1719,8 @@ class Board {
     if (e.button > 0 || this.pressed) return;
     this.layout();
     const [px, py] = this.where(e);
-    if (this.editorMode) {
-      const pt = this.pointAt(px, py);
-      if (pt >= 0 && this.onEditorTap) this.onEditorTap(pt);
-      return;
-    }
+    if(this.editorMode){const trayColor=this.traySlotAt(px,py);if(trayColor&&this.onEditorTrayTap){this.onEditorTrayTap(trayColor);return;}const pt=this.pointAt(px,py);if(pt>=0&&this.onEditorTap)this.onEditorTap(pt);return;}
+    if(this.returning)return;
     if (this.locked || this.game.over()) return;
     this.pressed = true; this.pointer = e.pointerId;
     this.downX = px; this.downY = py; this.dragging = false;
