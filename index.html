@@ -20,6 +20,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 #buttons { flex: none; }
 .row { display: flex; gap: 5px; margin-top: 5px; }
 .row button { flex: 1; min-width: 0; }
+button[data-icon]::before{content:attr(data-icon);display:inline-block;margin-right:5px;font-size:.95em}
 #buttons button[data-icon]{font-size:0!important}
 #buttons button[data-icon]::before{content:attr(data-icon);display:inline-block;margin-right:5px;font-size:14px}
 #buttons button[data-icon]::after{content:attr(data-full);font-size:13px}
@@ -3227,12 +3228,27 @@ function settings() {
 }
 
 function decorateButton(button) {
-  const labels={undo:['↶','悔棋','悔棋'],hint:['💡','提示','提示'],restart:['⟲','重开','重新开始'],drawerToggle:['▤','面板','面板控制'],menu:['☰','菜单','菜单']};
-  const item=labels[button.id]; if(!item)return;
-  button.dataset.icon=item[0];button.dataset.short=item[1];button.dataset.full=item[2];
+  if(button.dataset.iconDone==='1')return;
+  const label=(button.textContent||'').trim(), key=button.id+' '+label;
+  const rules=[
+    [/undo|悔棋/,'↶'],[/hint|提示/,'💡'],[/restart|重开|重新开始/,'⟲'],[/drawerToggle|面板/,'▤'],[/menu|菜单/,'☰'],
+    [/分析模式|引擎分析/,'⌁'],[/摆局|编辑/,'棋'],[/分享|导入FEN/,'↗'],[/双人对战/,'👥'],[/大师对弈/,'♟'],
+    [/镜像/,'⇋'],[/返回/,'↩'],[/退出/,'×'],[/曲线/,'▥'],[/红子|红方/,'🔴'],[/黑子|黑方/,'⚫'],
+    [/擦除/,'⌫'],[/清空/,'▧'],[/取消/,'×'],[/关闭|确定/,'✓'],[/保存/,'▣'],[/删除/,'⌫'],
+    [/设置/,'⚙'],[/规则/,'ⓘ'],[/认输/,'⚑'],[/求和/,'🤝'],[/回放/,'▶'],[/收藏/,'☆'],[/开始|重试/,'▶']
+  ];
+  const found=rules.find(([re])=>re.test(key));
+  button.dataset.icon=found?found[1]:'•';
+  if(button.closest('#buttons')){
+    const home={undo:['悔棋','悔棋'],hint:['提示','提示'],restart:['重开','重新开始'],drawerToggle:['面板','面板控制'],menu:['菜单','菜单']}[button.id];
+    if(home){button.dataset.short=home[0];button.dataset.full=home[1];}
+  }
+  button.dataset.iconDone='1';
 }
 function boot() {
-  document.querySelectorAll('#buttons button').forEach(decorateButton);
+  document.querySelectorAll('button').forEach(decorateButton);
+  const buttonObserver=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('button'))decorateButton(n);if(n.querySelectorAll)n.querySelectorAll('button').forEach(decorateButton);} )));
+  buttonObserver.observe(document.body,{childList:true,subtree:true});
   board = new Board($('board'));
   board.bottomColor = store.get('bottom');
   mode = Math.max(0, Math.min(MODES.length - 1, store.get('mode')));
