@@ -1854,7 +1854,7 @@ let mainLineSave = null;
 let branchOriginStep = -1;
 let editorTool=1;
 let editorReturnMode=0,editorReturnCampaign=false,editorReturnBottomColor=1,editorReturnPuzzle=-1,editorOriginalSave=null;
-let editorWindowOpen=false;
+let editorWindowOpen=false,editorReturnMainLineSave=null,editorReturnBranchSnapshot=null,editorReturnActiveStep=-1,editorReturnBranchOriginStep=-1,editorReturnLastMove=-1;
 let curveTimer=null,reviewWorker=null,reviewAutoKey="";
 let branchReturnSnapshot=null;
 let researchMode={active:false,phase:"inactive"};
@@ -2482,8 +2482,9 @@ function toggleEditor(open){
   if(open){
     if(editorWindowOpen)return;
     editorReturnMode=mode;editorReturnCampaign=campaign;editorReturnBottomColor=board.bottomColor;editorReturnPuzzle=puzzle;
-    editorOriginalSave=board.game.serialize();
-    stopAi();board.stopAnimation();if(reviewWorker)reviewWorker.cancel();if(curveTimer)clearTimeout(curveTimer);
+    editorOriginalSave=board.game.serialize();editorReturnMainLineSave=mainLineSave;editorReturnBranchSnapshot=branchReturnSnapshot;editorReturnActiveStep=activeStep;editorReturnBranchOriginStep=branchOriginStep;editorReturnLastMove=board.lastMove;
+    stopAi();board.stopAnimation();if(reviewWorker)reviewWorker.cancel();reviewWorker=null;reviewTaskId++;if(curveTimer)clearTimeout(curveTimer);curveTimer=null;reviewAutoKey='';
+    mainLineSave=null;branchReturnSnapshot=null;activeStep=-1;branchOriginStep=-1;$('branchBanner').hidden=true;
     board.game=newGame();board.bottomColor=1;board.editorMode=true;board.locked=false;
     researchMode={active:false,phase:'inactive'};puzzle=-1;
     board.lastMove=-1;board.multiArrows=[];board.previewMove=null;board.clearHint();
@@ -2495,7 +2496,8 @@ function toggleEditor(open){
     board.editorMode=false;
     if(editorOriginalSave)board.game=Game.deserialize(editorOriginalSave);
     mode=editorReturnMode;campaign=editorReturnCampaign;board.bottomColor=editorReturnBottomColor;puzzle=editorReturnPuzzle;
-    researchMode={active:false,phase:'inactive'};editorOriginalSave=null;
+    mainLineSave=editorReturnMainLineSave;branchReturnSnapshot=editorReturnBranchSnapshot;activeStep=editorReturnActiveStep;branchOriginStep=editorReturnBranchOriginStep;board.lastMove=editorReturnLastMove;$('branchBanner').hidden=!mainLineSave;
+    researchMode={active:false,phase:'inactive'};editorOriginalSave=null;reviewAutoKey='';
     moveEditorWindow(false);refresh();
   }
 }
@@ -2504,7 +2506,7 @@ function completeEditor(){
   const save=board.game.serialize();
   board.editorMode=false;researchMode={active:false,phase:'inactive'};
   mode=editorReturnMode;campaign=editorReturnCampaign;board.bottomColor=editorReturnBottomColor;puzzle=-1;
-  editorOriginalSave=null;moveEditorWindow(false);
+  editorOriginalSave=null;editorReturnMainLineSave=editorReturnBranchSnapshot=null;editorReturnActiveStep=editorReturnBranchOriginStep=-1;moveEditorWindow(false);
   board.game=Game.deserialize(save);reset();refresh();
 }
 function validateEditorBoard(){
