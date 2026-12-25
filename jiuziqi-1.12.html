@@ -1454,13 +1454,14 @@ class Board {
   layout() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     this.wide = w > h * 1.05;
+    const rail=store.get('bar')?28:0,availableW=Math.max(1,w-rail);
     if (this.wide) {
-      const c = this.cell = Math.min(w / 9.2, h / 7), free = Math.max(0,w-c*9.2), align=store.get('boardAlign','center'), x0=free*(align==='left'?0:align==='right'?1:.5);
+      const c = this.cell = Math.min(availableW / 9.2, h / 7), free = Math.max(0,availableW-c*9.2), align=store.get('boardAlign','center'), x0=rail+free*(align==='left'?0:align==='right'?1:.5);
       this.left = x0 + c * 1.6; this.top = (h - c * 6) / 2;
       this.bottomTray = x0 + c * .5; this.topTray = x0 + c * 8.7;
     } else {
-      const c = this.cell = Math.min(w / 7, h / 9.2), y0 = (h - c * 9.2) / 2;
-      const freeX=Math.max(0,w-c*7),align=store.get('boardAlign','center');this.left=c/2+freeX*(align==='left'?0:align==='right'?1:.5);this.topTray = y0 + c * .5;
+      const c = this.cell = Math.min(availableW / 7, h / 9.2), y0 = (h - c * 9.2) / 2;
+      const freeX=Math.max(0,availableW-c*7),align=store.get('boardAlign','center');this.left=rail+c/2+freeX*(align==='left'?0:align==='right'?1:.5);this.topTray = y0 + c * .5;
       this.top = y0 + c * 1.6; this.bottomTray = y0 + c * 8.7;
     }
   }
@@ -3328,6 +3329,7 @@ function decorateButton(button){
     [/分享/,'↗','复制当前局面的分享链接'],[/导入/,'⇩','导入并加载 FEN 局面'],[/自动交替/,'⇄','放置一枚棋子后自动切换红黑方'],[/完成/,'✓','保存摆棋结果并返回主页面'],[/取消/,'×','放弃本次摆棋并恢复原对局'],
     [/红先/,'红','设置下一枚摆放红棋'],[/黑先/,'黑','设置下一枚摆放黑棋'],[/擦除/,'⌫','擦除棋盘或棋盒中的棋子'],[/清空/,'▧','将棋盘上的棋子全部放回棋盒'],
     [/镜像/,'⇋','将当前棋盘左右镜像'],[/返回实战主线/,'↩','退出推演分支并恢复实战主线'],[/引擎|开启|停止/,'⚙','开启或暂停实时引擎分析'],
+    [/模式/,'⚖','选择对弈模式'],[/残局|挑战/,'♜','进入残局挑战'],[/执子/,'♟','切换执子颜色'],[/限时|时间/,'◷','设置对局时间限制'],[/导出|棋谱/,'▤','导出当前棋谱'],[/研究分支|存档/,'▣','管理研究分支或存档'],[/音乐/,'♫','音乐设置或试听'],[/战绩|统计/,'▥','查看对局统计'],[/主题/,'◐','切换界面主题'],[/新手引导/,'❔','查看新手引导'],[/成就/,'★','查看已解锁成就'],[/收藏夹/,'☆','打开收藏夹'],
     [/恢复默认/,'↺','恢复默认布局设置'],[/靠左/,'⇤','将棋盘靠左显示'],[/居中/,'↔','将棋盘居中显示'],[/靠右/,'⇥','将棋盘靠右显示'],
     [/设置/,'⚙','打开设置'],[/规则/,'ⓘ','查看九子棋规则与功能说明'],[/认输/,'⚑','认输并结束本局'],[/求和/,'🤝','向对手提出和棋'],[/回放/,'▶','回放本局棋谱'],[/收藏/,'☆','收藏当前局面'],[/删除/,'⌫','删除此项目'],[/保存/,'▣','保存当前内容'],[/关闭|确定/,'✓','确认并关闭当前窗口']
   ];
