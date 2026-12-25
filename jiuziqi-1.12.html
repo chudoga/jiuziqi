@@ -1852,7 +1852,7 @@ let activeStep = -1;
 let mainLineSave = null;
 let branchOriginStep = -1;
 let editorTool=1;
-let editorReturnMode=0,editorReturnCampaign=false,editorReturnBottomColor=1,editorOriginalSave=null;
+let editorReturnMode=0,editorReturnCampaign=false,editorReturnBottomColor=1,editorReturnPuzzle=-1,editorOriginalSave=null;
 let editorWindowOpen=false;
 let curveTimer=null,reviewWorker=null,reviewAutoKey="";
 let branchReturnSnapshot=null;
@@ -2465,11 +2465,11 @@ function updateEditorTurnButtons(){
 function moveEditorWindow(open){
   const app=$('app'),stage=$('stage'),panel=$('editorPanel');
   if(open){
-    $('editorStageSlot').append(stage);$('editorPanelSlot').append(panel);
+    $('editorStageSlot').append(stage);$('editorPanelSlot').append(panel);panel.hidden=false;
     $('editorVeil').hidden=false;editorWindowOpen=true;
     requestAnimationFrame(()=>board.invalidate());
   }else{
-    $('editorVeil').hidden=true;
+    $('editorVeil').hidden=true;panel.hidden=true;
     app.insertBefore(stage,$('side'));$('editorPanelPlaceholder').append(panel);
     editorWindowOpen=false;requestAnimationFrame(()=>board.invalidate());
   }
@@ -2480,9 +2480,9 @@ function updateEditorToolButtons(){
 function toggleEditor(open){
   if(open){
     if(editorWindowOpen)return;
-    editorReturnMode=mode;editorReturnCampaign=campaign;editorReturnBottomColor=board.bottomColor;
+    editorReturnMode=mode;editorReturnCampaign=campaign;editorReturnBottomColor=board.bottomColor;editorReturnPuzzle=puzzle;
     editorOriginalSave=board.game.serialize();
-    stopAi();if(reviewWorker)reviewWorker.cancel();if(curveTimer)clearTimeout(curveTimer);
+    stopAi();board.stopAnimation();if(reviewWorker)reviewWorker.cancel();if(curveTimer)clearTimeout(curveTimer);
     board.game=newGame();board.editorMode=true;board.locked=false;
     researchMode={active:false,phase:'inactive'};puzzle=-1;
     board.lastMove=-1;board.multiArrows=[];board.previewMove=null;board.clearHint();
@@ -2493,7 +2493,7 @@ function toggleEditor(open){
     if(!editorWindowOpen)return;
     board.editorMode=false;
     if(editorOriginalSave)board.game=Game.deserialize(editorOriginalSave);
-    mode=editorReturnMode;campaign=editorReturnCampaign;board.bottomColor=editorReturnBottomColor;
+    mode=editorReturnMode;campaign=editorReturnCampaign;board.bottomColor=editorReturnBottomColor;puzzle=editorReturnPuzzle;
     researchMode={active:false,phase:'inactive'};editorOriginalSave=null;
     moveEditorWindow(false);refresh();
   }
@@ -2596,7 +2596,8 @@ function refresh() {
   board.locked = !board.editorMode && !g.over() && g.turn === aiColor();
   const who = side(g.turn);
   let s;
-  if(researchMode.active&&researchMode.phase==='editing')s='摆局研究模式 · 点击棋盘交点增删棋子';
+  if(editorWindowOpen)s='摆棋编辑中 · 点击棋盘或棋盒编辑局面';
+  else if(researchMode.active&&researchMode.phase==='editing')s='摆棋研究模式 · 点击棋盘交点增删棋子';
   else if(researchMode.active&&researchMode.phase==='analysis')s='研究局面 · 实时分析';
   else if(researchMode.active&&researchMode.phase==='play')s='研究局面对弈中';
   else if (failed) s = '步数用完,挑战失败';
@@ -3444,7 +3445,8 @@ function boot() {
   applyLayoutSettings();
 
   document.addEventListener('keydown', e => {
-    if (document.querySelector('.veil') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    if (document.querySelector('.veil') || editorWindowOpen && e.key!=='Escape' || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    if(e.key==='Escape'&&editorWindowOpen){toggleEditor(false);return;}
     if (e.code === 'Space') { e.preventDefault(); toggleAnalysisMode(); }
     else if (e.key === 'h' || e.key === 'H') hint();
     else if (e.key === 'z' || e.key === 'Z') undo();
