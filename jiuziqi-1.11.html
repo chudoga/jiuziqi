@@ -484,6 +484,13 @@ Game.deserialize = function(text) {
   if (![g.inHand[1], g.inHand[2]].every(v => Number.isInteger(v) && v >= 0 && v <= 9)) throw new Error('备用棋子数据损坏');
   if (![1,2].includes(g.turn) || !Number.isInteger(g.quiet) || g.quiet < 0) throw new Error('行棋状态数据损坏');
   if (g.history.length > 10000 || g.positions.length > 10000) throw new Error('历史记录超过允许范围');
+  // 兼容 1.10：旧版重复局面列表没有登记初始局面；迁移时同步修正快照中的历史长度。
+  const first = g.history.length ? g.history[0] : g.snapshot();
+  const initialKey = '' + first[26] + first[24] + first[25] + first.slice(0,24).join('');
+  if (!g.positions.includes(initialKey)) {
+    g.positions.unshift(initialKey);
+    for (const snap of g.history) snap[31] = Number(snap[31] || 0) + 1;
+  }
   for (const snap of g.history) {
     if (!Array.isArray(snap) || snap.length !== 33 || !snap.slice(0,24).every(validSide) ||
         ![1,2].includes(snap[26]) || !Number.isInteger(snap[24]) || !Number.isInteger(snap[25]) ||
@@ -3058,7 +3065,7 @@ function exportFullSave() {
   ]);
 }
 function importFullSave() {
-  const area = el('textarea',{rows:12,placeholder:'粘贴 ji uziqi-complete-save JSON 存档文本…'});
+  const area = el('textarea',{rows:12,placeholder:'粘贴 jiuziqi-complete-save JSON 存档文本…'});
   modal('导入完整存档', el('div',{},el('p',{textContent:'导入会替换当前对局。建议先导出当前存档作为备份。'}),area), [
     ['验证并导入', () => {
       try { applyCompleteSave(JSON.parse(area.value)); toast('完整存档导入成功'); }
