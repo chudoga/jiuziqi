@@ -20,8 +20,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 #buttons { flex: none; }
 .row { display: flex; gap: 5px; margin-top: 5px; }
 .row button { flex: 1; min-width: 0; }
-button[data-icon]::before { content: attr(data-icon); display:inline-block; margin-right:4px; }
-@media(max-width:520px){button[data-icon]{font-size:0!important;padding-left:5px;padding-right:5px}button[data-icon]::before{font-size:13px;margin:0 3px 0 0}button[data-icon]::after{content:attr(data-short);font-size:12px}}
+button[data-icon]{font-size:0!important}button[data-icon]::before{content:attr(data-icon);display:inline-block;margin-right:4px;font-size:13px}button[data-icon]::after{content:attr(data-full);font-size:13px}
+@media(max-width:520px){button[data-icon]{padding-left:5px;padding-right:5px}button[data-icon]::before{font-size:13px;margin:0 3px 0 0}button[data-icon]::after{content:attr(data-short);font-size:12px}}
 @media(max-width:360px){button[data-icon]::after{content:none}button[data-icon]::before{margin:0;font-size:15px}button[data-icon]{min-width:34px}}
 button { font: inherit; font-size: 13px; padding: 8px 4px; border: 1px solid var(--border); border-radius: 7px;
   background: var(--panel); color: var(--text); cursor: pointer; transition: background .15s, transform .08s; }
@@ -172,9 +172,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
         <div class="branch-bar" id="branchBanner" hidden>
           <span id="branchLabel"><b>推演分支模式</b> (不覆盖实战存档)</span>
           <button id="exitBranchBtn" style="padding:2px 8px;font-size:12px;background:#FFF;">返回实战主线</button>
-        </div>
-        <div class="row">
-          <button id="toggleAnalyzeBtn" hidden>开启引擎</button>
         </div>
         <div class="row"><button id="shareUrlBtn" style="width:100%;">分享/导入FEN</button></div>
         <div class="editor-box" id="editorPanel" hidden>
@@ -3217,7 +3214,9 @@ function decorateButton(button) {
   const t=button.id+' '+label;
   const rules=[['undo|悔棋','↶','悔棋'],['hint|提示','💡','提示'],['restart|重开','⟲','重开'],['menu|菜单','☰','菜单'],['drawerToggle|面板','▤','面板'],['analysisModeBtn|分析模式','⌁','分析'],['openEditorBtn|摆局','棋','摆局'],['shareUrlBtn|分享','↗','分享'],['engSwitchBtn|引擎','⚙','引擎'],['edStartHuman|双人','👥','双人'],['edStartAi|大师','♟','大师'],['镜像','⇋','镜像'],['编辑','✎','编辑'],['退出','×','退出'],['曲线','▥','曲线'],['红子','🔴','红子'],['蓝子','🔵','蓝子'],['擦除','⌫','擦除'],['清空','▧','清空'],['取消','×','取消'],['关闭|确定','✓','确定'],['保存','▣','保存'],['删除','⌫','删除'],['设置','⚙','设置'],['规则','ⓘ','规则'],['认输','⚑','认输'],['求和','🤝','求和'],['回放','▶','回放'],['收藏','☆','收藏'],['开始|重试','▶','开始']];
   const found=rules.find(r=>r[0].split('|').some(k=>t.includes(k)));
-  button.dataset.icon=found?found[1]:'•'; button.dataset.short=found?found[2]:Array.from(label).slice(0,2).join(''); button.dataset.iconDone='1';
+  const fullNames={undo:'悔棋',hint:'提示',restart:'重新开始',menu:'菜单',drawerToggle:'面板控制',analysisModeBtn:'分析模式',openEditorBtn:'摆局编辑',shareUrlBtn:'分享导入',engSwitchBtn:'引擎分析',edStartHuman:'双人对战',edStartAi:'大师对弈',edMirrorBtn:'左右镜像',closeEditorBtn:'退出研究',edReturnEditBtn:'返回编辑',exitBranchBtn:'返回主线',runCurveReviewBtn:'生成曲线'};
+  const full=fullNames[button.id]||Array.from(label).slice(0,4).join('');
+  button.dataset.icon=found?found[1]:'•'; button.dataset.short=found?found[2]:Array.from(label).slice(0,2).join(''); button.dataset.full=full; button.dataset.iconDone='1';
 }
 function boot() {
   document.querySelectorAll('button').forEach(decorateButton);
