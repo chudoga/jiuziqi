@@ -1,5 +1,5 @@
 const CACHE='jiuziqi-pwa-1.16.0';
-const SHELL=['./','./index.html','./jiuziqi-1.16.html','./play.html','./analysis.html','./puzzles.html','./editor.html','./manifest.webmanifest','./css/app.css','./js/core.js','./js/sound.js','./js/app.js','./icons/board-icon.svg'];
+const SHELL=['./','./index.html','./jiuziqi-1.16.html','./play.html','./analysis.html','./puzzles.html','./editor.html','./manifest.webmanifest','./css/app.css','./js/core.js','./js/sound.js','./js/board.js','./js/engine-worker.js','./js/app.js','./icons/board-icon.svg'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('jiuziqi-pwa-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
