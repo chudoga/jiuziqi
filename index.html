@@ -2169,6 +2169,8 @@ function toggleLiveAnalyze(forceState) {
   }
   liveAnalyze = forceState !== undefined ? forceState : !liveAnalyze;
   $('engSwitchBtn').textContent = liveAnalyze ? '停止引擎' : '开启引擎';
+  $('engSwitchBtn').dataset.full = liveAnalyze ? '停止引擎' : '开启引擎';
+  $('engSwitchBtn').dataset.short = liveAnalyze ? '停止' : '开启';
   $('engSwitchBtn').className = liveAnalyze ? 'primary' : '';
   if (!liveAnalyze) {
     if (multiWorker) multiWorker.cancel();
