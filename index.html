@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="九子棋 1.13：人机对弈、本地双人、专业引擎分析、棋谱库与局面编辑。">
-<meta name="application-name" content="九子棋 1.13">
+<meta name="description" content="九子棋 1.14：人机对弈、本地双人、专业引擎分析、棋谱库与局面编辑。">
+<meta name="application-name" content="九子棋 1.14">
 <meta name="theme-color" content="#FFF6E5">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/board-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/board-icon.svg">
-<title>九子棋 1.13 · 专业对弈与研究系统版</title>
+<title>九子棋 1.14 · 专业对弈与研究系统版</title>
 <style>
 :root { --background: #FFF6E5; --text: #3E2723; --panel: rgba(255,255,255,0.78); --panel-solid: #FFFDF8; --border: rgba(91,58,30,0.2); --accent: #D84315; --muted: rgba(0,0,0,.58); color-scheme: light; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -187,18 +187,91 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media(max-width:900px){#app{grid-template-columns:54px minmax(0,1fr);grid-template-rows:46px minmax(0,1fr) minmax(100px,19vh) minmax(88px,17vh)}#leftNav{grid-column:1;grid-row:1/5}#homeToolbar{grid-column:2;grid-row:1}#analysisSide{grid-column:2;grid-row:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:6px}#notationSection{grid-column:1;grid-row:1}#chartSection{grid-column:2;grid-row:1;min-height:0;flex:none}#mainArea{grid-column:2;grid-row:2}#side{grid-column:2;grid-row:4;display:flex;min-height:0;padding:4px}#pane-engine{min-height:0}#pvList{max-height:80px}#buttons .row{gap:1px}#buttons .row button::before{font-size:15px}#buttons .row button::after{font-size:9px}}
 @media(max-width:580px){#app{grid-template-columns:44px minmax(0,1fr);grid-template-rows:40px minmax(0,1fr) minmax(90px,18vh) minmax(80px,16vh);gap:4px;padding:4px}.nav-button{min-height:38px;font-size:10px!important}.nav-button::before{font-size:15px}#buttons .row button::after{content:none}#buttons .row button::before{font-size:16px}#playGameGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(100px,24vh)}#playNotationPanel{min-height:0}.play-actions button{min-width:0;flex:1}.play-card{gap:14px}}
 @media(orientation:landscape) and (max-height:560px){#app{grid-template-rows:42px minmax(0,1fr) 75px 70px}#analysisSide{gap:4px}#chartSection{flex-basis:30%;min-height:70px}#buttons .row button{min-height:34px}#playPage{padding:5px}#playGameGrid{grid-template-columns:minmax(0,1fr) 230px}}
+
+/* 1.14 layout refinement */
+#app{grid-template-columns:54px minmax(145px,18vw) minmax(0,1fr) minmax(220px,260px);grid-template-rows:44px minmax(0,1fr);gap:7px}
+#leftNav{grid-column:1;grid-row:1/3}
+#homeToolbar{grid-column:2/5;grid-row:1}
+#analysisSide{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}
+#notationSection{flex:1 1 68%;min-height:0}
+#chartSection{flex:0 0 27%;min-height:76px}
+#mainArea{grid-column:3;grid-row:2;min-width:0}
+#side{grid-column:4;grid-row:2;min-width:0}
+.nav-button{writing-mode:horizontal-tb;letter-spacing:0;min-height:48px;font-size:12px}
+#buttons .row button::before{font-size:16px;line-height:20px}
+#buttons .row button::after{font-size:12px;line-height:16px}
+#analysisModeBtn{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:4px!important}
+#analysisModeBtn::before{order:0!important;margin:0!important}
+#analysisModeBtn::after{content:attr(data-full);font-size:12px;white-space:nowrap}
+#aiRedBtn::after,#aiBlackBtn::after{content:attr(data-full)!important;font-size:12px!important}
+#notationReturnBtn{padding:3px 6px;font-size:11px}
+#playPage{align-items:stretch;justify-content:stretch}
+#playGame{width:100%;max-width:none}
+#playGameGrid{width:100%;max-width:none;grid-template-columns:minmax(0,1fr) minmax(225px,285px);grid-template-rows:minmax(0,1fr);gap:12px}
+#playBoardSlot{min-width:0;min-height:0}
+#playBoardSlot #stage{width:100%;height:100%;min-height:0}
+#playNotationPanel{display:flex;flex-direction:column;gap:7px;min-height:0}
+#playStatus{order:0;text-align:left;padding:9px 10px;border-radius:9px;background:var(--panel-solid);font-weight:700;min-height:40px}
+#playNotationPanel>.panel-title{order:1;flex:none}
+#playNotationSlot{order:2;flex:1;min-height:0}
+#playNotationSlot #notationSection{min-height:0}
+#playNotationPanel>.play-actions{order:3;display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0;flex:none}
+#playNotationPanel>.play-actions button{min-width:0;min-height:42px;width:100%}
+.play-game-header{justify-content:space-between}
+@media(max-width:900px){
+ #app{grid-template-columns:46px minmax(125px,25vw) minmax(0,1fr);grid-template-rows:42px minmax(0,1fr);gap:5px;padding:5px}
+ #leftNav{grid-column:1;grid-row:1/3}
+ #homeToolbar{grid-column:2/4;grid-row:1}
+ #analysisSide{grid-column:2;grid-row:2;display:flex;flex-direction:column;min-height:0}
+ #mainArea{grid-column:3;grid-row:2}
+ #side{display:none!important}
+ #playGameGrid{grid-template-columns:minmax(0,1fr) minmax(190px,30vw)}
+}
+@media(max-width:580px){
+ #app{grid-template-columns:38px minmax(105px,28vw) minmax(0,1fr);grid-template-rows:40px minmax(0,1fr);gap:3px;padding:3px}
+ .nav-button{min-height:38px;padding:5px 1px;font-size:10px!important}
+ #buttons .row{grid-template-columns:repeat(9,minmax(0,1fr));gap:0}
+ #buttons .row button{min-height:36px;padding:2px 0!important}
+ #buttons .row button::before{font-size:14px}
+ #buttons .row button::after{content:attr(data-short);font-size:8px;line-height:10px}
+ #analysisModeBtn::after{content:"分析";font-size:9px}
+ #aiRedBtn::after{content:"执红";font-size:9px!important}
+ #aiBlackBtn::after{content:"执黑";font-size:9px!important}
+ #analysisSide{gap:3px}
+ #chartSection{flex-basis:25%;min-height:58px}
+ #playGameGrid{grid-template-columns:minmax(0,1fr) minmax(150px,34vw);grid-template-rows:minmax(0,1fr)}
+ #playNotationPanel{padding:5px}
+ #playNotationPanel>.play-actions{gap:4px}
+ #playNotationPanel>.play-actions button{font-size:11px;min-height:36px;padding:4px}
+ #playStatus{font-size:12px;padding:6px;min-height:34px}
+}
+@media(max-width:420px){
+ #app{grid-template-columns:34px minmax(0,1fr);grid-template-rows:38px minmax(0,1fr) minmax(72px,18vh)}
+ #homeToolbar{grid-column:2;grid-row:1}
+ #mainArea{grid-column:2;grid-row:2}
+ #analysisSide{grid-column:2;grid-row:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ #notationSection{grid-column:1;grid-row:1}
+ #chartSection{grid-column:2;grid-row:1;min-height:0}
+ #playGameGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(130px,30vh)}
+ #playNotationPanel{min-height:0}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #app{grid-template-rows:38px minmax(0,1fr)}
+ #playGameGrid{grid-template-columns:minmax(0,1fr) 220px}
+ #playNotationPanel>.play-actions button{min-height:34px}
+}
 </style>
 </head>
 <body>
 <noscript>请用浏览器打开本文件，并允许运行脚本。</noscript>
-<div id="app"><nav id="leftNav" aria-label="主导航"><button id="analysisPanelBtn" class="nav-button active">分析</button><button id="modeBtn" class="nav-button">对弈</button><button id="puzzleBtn" class="nav-button">棋谱库</button><button id="pendingBtn" class="nav-button">待完善</button><button id="settingsBtn" class="nav-button nav-bottom">设置</button></nav>
+<div id="app"><nav id="leftNav" aria-label="主导航"><button id="analysisPanelBtn" class="nav-button active">分析</button><button id="modeBtn" class="nav-button">对弈</button><button id="puzzleBtn" class="nav-button">题库</button><button id="pendingBtn" class="nav-button">待完善</button><button id="settingsBtn" class="nav-button nav-bottom">设置</button></nav>
 <header id="homeToolbar"><div id="buttons"><div class="row"><button id="restart">新局</button><button id="aiRedBtn">引擎执红</button><button id="aiBlackBtn">引擎执黑</button><button id="analysisModeBtn" aria-pressed="false">分析模式</button><button id="flipBtn">翻转</button><button id="importFenBtn">导入</button><button id="shareUrlBtn">分享</button><button id="openEditorBtn" aria-label="摆局">摆局</button><button id="layoutToggleBtn" aria-expanded="false">布局⌄</button></div></div>
 <div id="layoutPanel" class="layout-panel" hidden><div class="layout-panel-head"><b>布局</b><button id="layoutResetBtn">恢复默认</button></div><div class="layout-position"><span>棋盘位置</span><button data-board-align="left">靠左</button><button data-board-align="center">居中</button><button data-board-align="right">靠右</button></div><b style="font-size:12px;margin-top:3px;">显示的面板</b><div class="panel-toggles"><div class="panel-toggle-row"><span>引擎</span><button id="layoutEngineToggle" class="switch" type="button" role="switch" aria-checked="true"></button></div><div class="panel-toggle-row"><span>局势图</span><button id="layoutChartToggle" class="switch" type="button" role="switch" aria-checked="true"></button></div><div class="panel-toggle-row"><span>棋谱</span><button id="layoutNotationToggle" class="switch" type="button" role="switch" aria-checked="true"></button></div></div></div></header>
-<aside id="analysisSide"><div id="notationHomePlaceholder" hidden></div><section id="notationSection" class="panel-section"><div class="panel-title"><b>棋谱</b><span>点击棋步可定位</span></div><div class="move-table" id="moveTable"></div></section><section id="chartSection" class="panel-section"><div class="panel-title"><b>局势图</b><span id="reviewSummary">走棋后自动生成局势曲线</span></div><div id="evalChartBox"><canvas id="evalChart"></canvas><div id="chartTip"></div></div></section></aside>
+<aside id="analysisSide"><div id="notationHomePlaceholder" hidden></div><section id="notationSection" class="panel-section"><div class="panel-title"><b>棋谱</b><span>点击棋步可定位</span><button id="notationReturnBtn" hidden onclick="exitBranch()">返回最新局面</button></div><div class="move-table" id="moveTable"></div></section><section id="chartSection" class="panel-section"><div class="panel-title"><b>局势图</b><span id="reviewSummary">走棋后自动生成局势曲线</span></div><div id="evalChartBox"><canvas id="evalChart"></canvas><div id="chartTip"></div></div></section></aside>
 <main id="mainArea"><div id="top"><div id="status"></div><div id="notice"></div><div id="info"></div></div><div id="stageHomePlaceholder" hidden></div><div id="stage"><canvas id="board"></canvas><div id="bar" hidden><div id="barbox"><div id="barred"></div></div><span id="barlabel">均势</span></div></div><div id="status2" hidden></div></main>
-<aside id="side" aria-label="引擎面板"><div id="researchBanner" hidden><b id="researchSummary"></b><span id="researchCounts"></span><button id="researchReturnBtn" hidden></button></div><div id="editorPanelPlaceholder" hidden></div><div id="panelWrap"><div class="pane" id="pane-control"><div class="branch-bar" id="branchBanner" hidden><span id="branchLabel"></span><button id="exitBranchBtn">返回</button></div></div><section class="pane active" id="pane-engine"><div class="panel-title"><b>引擎</b><span id="engMeta">大师 AI 待命</span></div><div class="engine-header"><span>大师 AI · Top 3</span><button id="engSwitchBtn">运行中 · 暂停</button></div><div class="pv-list" id="pvList"><div style="font-size:12px;opacity:.65;text-align:center;padding:16px 8px;">实时显示大师 AI 的 Top 3 候选着法、评估分数与变例。</div></div></section></div></aside></div>
+<aside id="side" aria-label="引擎面板"><div id="researchBanner" hidden><b id="researchSummary"></b><span id="researchCounts"></span><button id="researchReturnBtn" hidden></button></div><div id="editorPanelPlaceholder" hidden></div><div id="panelWrap"><div class="pane" id="pane-control"><div class="branch-bar" id="branchBanner" hidden><span id="branchLabel"></span><button id="exitBranchBtn">返回</button></div></div><section class="pane active" id="pane-engine"><div class="panel-title"><b>引擎</b><span id="engMeta">大师 AI 待命</span></div><div class="engine-header"><span>大师 AI · Top 3 实时分析</span></div><div class="pv-list" id="pvList"><div style="font-size:12px;opacity:.65;text-align:center;padding:16px 8px;">实时显示大师 AI 的 Top 3 候选着法、评估分数与变例。</div></div></section></div></aside></div>
 <div id="playPage" hidden><section id="playSetup" class="play-card"><div class="play-heading"><button id="playSetupBack">返回</button><h1>对弈设置</h1></div><div class="play-section"><b>选择对弈方式</b><div class="choice-row"><button id="playKindAI" class="choice selected">人机对弈</button><button id="playKindLocal" class="choice">本地双人</button></div></div><div id="aiSetupOptions"><div class="play-section"><b>难度等级</b><div class="choice-row difficulty-row"><button data-level="1">菜鸟</button><button data-level="2">学徒</button><button data-level="3">高手</button><button data-level="4">专家</button><button data-level="5" class="selected">大师</button></div></div><div class="play-section"><b>执子选择</b><div class="choice-row"><button data-color="red">红</button><button data-color="random" class="selected">随机</button><button data-color="black">黑</button></div><p class="muted">选择你执哪一方棋子。</p></div></div><div id="localSetupOptions" hidden><p class="muted">两位玩家轮流操作同一设备，红方先手。</p></div><button id="playStartBtn" class="play-start">下棋</button></section>
-<section id="playGame" hidden><header class="play-game-header"><button id="playBackBtn">返回主页</button><strong id="playTitle">对弈</strong><button id="playNotationPageBtn">棋谱</button><button id="playOptionsBtn">选项</button></header><div id="playStatus"></div><div id="playGameGrid"><div id="playBoardSlot"></div><aside id="playNotationPanel"><div class="panel-title"><b>棋谱</b><button id="playNotationToggle">隐藏</button></div><div id="playNotationSlot"></div></aside></div><div class="play-actions"><button id="playUndoBtn">悔棋</button><button id="playHintBtn">提示</button><button id="playResignBtn">认输</button></div></section><div id="openingOverlay" hidden><div class="opening-word">开局</div></div></div>
+<section id="playGame" hidden><header class="play-game-header"><button id="playBackBtn">返回主页</button><strong id="playTitle">对弈</strong></header><div id="playGameGrid"><div id="playBoardSlot"></div><aside id="playNotationPanel"><div id="playStatus">红方(你)落子</div><div class="panel-title"><b>棋谱</b><button id="playNotationToggle">隐藏</button></div><div id="playNotationSlot"></div><div class="play-actions"><button id="playOptionsBtn">选项</button><button id="playUndoBtn">悔棋</button><button id="playHintBtn">提示</button><button id="playResignBtn">认输</button></div></aside></div></section><div id="openingOverlay" hidden><div class="opening-word">开局</div></div></div>
 <div id="editorVeil" hidden>
   <div class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
     <div class="editor-dialog-head"><b id="editorTitle">摆棋</b><span>设置完成后返回主页面</span></div>
@@ -2125,10 +2198,13 @@ function toggleLiveAnalyze(forceState) {
     updateResearchDisplay();
   }
   liveAnalyze = forceState !== undefined ? forceState : !liveAnalyze;
-  $('engSwitchBtn').textContent = liveAnalyze ? '运行中 · 暂停' : '开启大师引擎';
-  $('engSwitchBtn').dataset.full = liveAnalyze ? '运行中 · 暂停' : '开启大师引擎';
-  $('engSwitchBtn').dataset.short = liveAnalyze ? '暂停' : '开启';
-  $('engSwitchBtn').className = liveAnalyze ? 'primary' : '';
+  const engineSwitchButton = $('engSwitchBtn');
+  if (engineSwitchButton) {
+    engineSwitchButton.textContent = liveAnalyze ? '运行中 · 暂停' : '引擎已暂停';
+    engineSwitchButton.dataset.full = engineSwitchButton.textContent;
+    engineSwitchButton.dataset.short = liveAnalyze ? '运行中' : '已暂停';
+    engineSwitchButton.className = liveAnalyze ? 'primary' : '';
+  }
   if (!liveAnalyze) {
     if (multiWorker) multiWorker.cancel();
     multiKey = '';
@@ -2268,8 +2344,6 @@ function updateNotationTable() {
 }
 
 function jumpToStep(stepIdx) {
-  toast('棋谱历史回放请使用菜单中的回放功能');
-  return;
   const base = mainLineSave ? Game.deserialize(mainLineSave) : board.game;
   if (stepIdx < 0 || stepIdx > base.steps()) return;
   stopAi();
@@ -2291,8 +2365,9 @@ function jumpToStep(stepIdx) {
       board.hintRemove = nextItem.best.remove;
     }
   }
-  $('branchLabel').innerHTML = `<b>复盘/分支模式</b> · 锚定第 ${stepIdx} 步`;
-  $('branchBanner').hidden = false;
+  $('branchLabel').innerHTML = `<b>棋谱定位</b> · 第 ${stepIdx} 步`;
+  $('branchBanner').hidden = true;
+  const backToLive = $('notationReturnBtn'); if (backToLive) backToLive.hidden = false;
   updateNotationTable();
   board.invalidate();
   if (liveAnalyze) { multiKey = ''; runLiveMultiPV(); }
@@ -2308,6 +2383,7 @@ function exitBranch() {
   activeStep = -1;
   branchOriginStep = -1;
   $('branchBanner').hidden = true;
+  const backToLive = $('notationReturnBtn'); if (backToLive) backToLive.hidden = true;
   board.clearHint();
   board.previewMove = null;
   refresh();
@@ -3267,7 +3343,7 @@ function decorateButton(button){
   if(button.id==='openEditorBtn'){button.setAttribute('aria-label','摆局');}
   if(button.id==='analysisModeBtn')button.title='显示或隐藏棋盘上的分析箭头';
   if(button.closest('#buttons')){
-    const home={restart:['新局','新局'],aiRedBtn:['引擎红','引擎执红'],aiBlackBtn:['引擎黑','引擎执黑'],analysisModeBtn:['分析','分析模式'],flipBtn:['翻转','翻转'],importFenBtn:['导入','导入'],shareUrlBtn:['分享','分享'],openEditorBtn:['摆局','摆局'],layoutToggleBtn:['布局','布局']}[button.id];
+    const home={restart:['新局','新局'],aiRedBtn:['引擎执红','引擎执红'],aiBlackBtn:['引擎执黑','引擎执黑'],analysisModeBtn:['分析','分析模式'],flipBtn:['翻转','翻转'],importFenBtn:['导入','导入'],shareUrlBtn:['分享','分享'],openEditorBtn:['摆局','摆局'],layoutToggleBtn:['布局','布局']}[button.id];
     button.dataset.full=home?home[1]:label;
     button.dataset.short=home?home[0]:label;
   }
@@ -3276,10 +3352,18 @@ function decorateButton(button){
 function openPlayPage(){$('playPage').hidden=false;$('playSetup').hidden=false;$('playGame').hidden=true;selectPlayKind('ai');}
 function selectPlayKind(kind){playKind=kind;$('playKindAI').classList.toggle('selected',kind==='ai');$('playKindLocal').classList.toggle('selected',kind==='local');$('aiSetupOptions').hidden=kind!=='ai';$('localSetupOptions').hidden=kind!=='local';}
 function startPlayGame(){stopAi();puzzle=-1;campaign=false;mainLineSave=null;activeStep=-1;branchOriginStep=-1;board.game=newGame();board.lastMove=-1;board.bottomColor=1;if(playKind==='ai'){mode=playDifficulty;const human=playColor==='random'?(Math.random()<.5?1:2):playColor==='red'?1:2;aiSide=3-human;board.bottomColor=human;$('playTitle').textContent='人机对弈 · '+LEVELS[mode-1];}else{mode=0;aiSide=0;board.bottomColor=1;$('playTitle').textContent='本地双人';}store.set('mode',mode);store.set('bottom',board.bottomColor);store.set('campaign',false);reset();gamePageActive=true;$('playSetup').hidden=true;$('playGame').hidden=false;$('stageHomePlaceholder').before($('stage'));$('playBoardSlot').append($('stage'));$('notationHomePlaceholder').before($('notationSection'));$('playNotationSlot').append($('notationSection'));$('notationSection').hidden=false;$('playNotationPanel').hidden=false;playNotationVisible=true;$('playNotationToggle').textContent='隐藏';$('playPage').hidden=false;$('openingOverlay').hidden=false;setTimeout(()=>{$('openingOverlay').hidden=true;board.invalidate();refresh();},1450);}
-function returnHomeFromPlay(){if(gamePageActive){stopAi();gamePageActive=false;mode=0;aiSide=0;campaign=false;store.set('mode',0);store.set('campaign',false);$('mainArea').insertBefore($('stage'),$('status2'));$('analysisSide').insertBefore($('notationSection'),$('chartSection'));board.invalidate();applyLayoutSettings();}$('playPage').hidden=true;$('openingOverlay').hidden=true;$('analysisPanelBtn').classList.add('active');refresh();}
+function returnHomeFromPlay(){if(mainLineSave)exitBranch();if(gamePageActive){stopAi();gamePageActive=false;mode=0;aiSide=0;campaign=false;store.set('mode',0);store.set('campaign',false);$('mainArea').insertBefore($('stage'),$('status2'));$('analysisSide').insertBefore($('notationSection'),$('chartSection'));board.invalidate();applyLayoutSettings();}$('playPage').hidden=true;$('openingOverlay').hidden=true;$('analysisPanelBtn').classList.add('active');refresh();}
 function showPlayOptions(){const body=el('div',{className:'grid'},el('button',{textContent:'重新开始本局',onclick:()=>{stopAi();board.game=newGame();reset();refresh();}}),el('button',{textContent:'切换棋谱显示',onclick:()=>{$('playNotationToggle').click();}}),el('button',{textContent:'返回对弈设置',onclick:()=>{stopAi();gamePageActive=false;$('mainArea').insertBefore($('stage'),$('status2'));$('analysisSide').insertBefore($('notationSection'),$('chartSection'));$('playGame').hidden=true;$('playSetup').hidden=false;}}),el('button',{textContent:'返回分析主页',onclick:returnHomeFromPlay}));modal('对弈选项',body,[['关闭']]);}
 
 function boot() {
+  const clickGuard = new WeakMap();
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button');
+    if (!b || b.disabled) return;
+    const now = performance.now(), last = clickGuard.get(b) || 0;
+    if (now - last < 420) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    clickGuard.set(b, now);
+  }, true);
   document.querySelectorAll('button').forEach(decorateButton);
   const buttonObserver=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('button'))decorateButton(n);if(n.querySelectorAll)n.querySelectorAll('button').forEach(decorateButton);} )));
   buttonObserver.observe(document.body,{childList:true,subtree:true});
@@ -3313,7 +3397,7 @@ function boot() {
   const actions = { restart: askRestart };
   for (const [id, action] of Object.entries(actions)) $(id).onclick = action;
 
-  $('analysisPanelBtn').onclick=()=>returnHomeFromPlay();$('modeBtn').onclick=openPlayPage;$('puzzleBtn').onclick=puzzleMenu;$('pendingBtn').onclick=openMenu;$('settingsBtn').onclick=settings;$('aiRedBtn').onclick=()=>setMasterAiColor(1);$('aiBlackBtn').onclick=()=>setMasterAiColor(2);$('flipBtn').onclick=swapColors;
+  $('analysisPanelBtn').onclick=()=>{returnHomeFromPlay();$('analysisPanelBtn').classList.add('active');};$('modeBtn').onclick=openPlayPage;$('puzzleBtn').onclick=puzzleMenu;$('pendingBtn').onclick=openMenu;$('settingsBtn').onclick=settings;$('aiRedBtn').onclick=()=>setMasterAiColor(1);$('aiBlackBtn').onclick=()=>setMasterAiColor(2);$('flipBtn').onclick=swapColors;
 
   $('analysisModeBtn').onclick = () => toggleAnalysisMode();
   $('engSwitchBtn').onclick = () => toggleLiveAnalyze();
