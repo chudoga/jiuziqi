@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="九子棋 1.11：人机对弈、专业引擎分析、棋谱复盘、研究分支、局面编辑与完整存档。">
-<meta name="application-name" content="九子棋 1.11">
-<title>九子棋 1.11 · 专业对弈与研究完善版</title>
+<meta name="description" content="九子棋 1.12：人机对弈、专业引擎分析、棋谱复盘、研究分支、局面编辑与完整存档。">
+<meta name="application-name" content="九子棋 1.12">
+<title>九子棋 1.12 · 专业对弈与研究系统版</title>
 <style>
 :root { --background: #FFF6E5; --text: #3E2723; --panel: rgba(255,255,255,0.78); --panel-solid: #FFFDF8; --border: rgba(91,58,30,0.2); --accent: #D84315; --muted: rgba(0,0,0,.58); color-scheme: light; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -100,6 +100,7 @@ button.active-tab { background: #5D4037; color: #FFF; border-color: #5D4037; fon
 .editor-tools button.selected { background: #8E24AA; color: #FFF; border-color: #8E24AA; font-weight: 600; }
 .editor-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .editor-row input[type=number] { width: 50px; padding: 4px; border-radius: 4px; border: 1px solid var(--border); font: inherit; }
+.editor-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}.editor-stat{padding:7px;border:1px solid var(--border);border-radius:7px;background:rgba(0,0,0,.035);line-height:1.75;font-size:12px}.editor-stat b{display:block;margin-bottom:3px}.editor-stat input[type=number]{width:42px;padding:3px;border:1px solid var(--border);border-radius:4px;font:inherit}.editor-stat small{display:block;margin-top:2px;color:#2E7D32;font-weight:600}#researchBanner[hidden]{display:none}@media(max-width:360px){.editor-stats{grid-template-columns:1fr}}
 
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .grid button { padding: 12px 4px; }
@@ -150,6 +151,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
       <div id="bar" hidden><div id="barbox"><div id="barred"></div></div><span id="barlabel">均势</span></div>
     </div>
 
+    <div id="researchBanner" hidden style="margin:4px 0;padding:7px 9px;border:1px solid rgba(142,36,170,.35);border-radius:7px;background:rgba(142,36,170,.09);font-size:12px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><b id="researchSummary">研究模式：未开启</b><button id="researchReturnBtn" hidden style="padding:3px 8px;font-size:12px;">返回摆局编辑</button></div><div id="researchCounts" style="margin-top:4px;line-height:1.5;font-variant-numeric:tabular-nums;"></div></div>
     <div class="tabs" id="sideTabs">
       <button data-tab="control" class="active-tab">对局控制</button>
       <button data-tab="engine">引擎分析</button>
@@ -179,7 +181,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
             <div style="display:flex;gap:4px;">
               <button id="edMirrorBtn" style="padding:2px 7px;font-size:12px;">左右镜像</button>
               <button id="edImportFenBtn" style="padding:2px 7px;font-size:12px;">导入FEN</button>
-              <button id="closeEditorBtn" style="padding:2px 7px;font-size:12px;">退出</button>
+              <button id="edReturnEditBtn" hidden style="padding:2px 7px;font-size:12px;">返回编辑</button><button id="closeEditorBtn" style="padding:2px 7px;font-size:12px;">退出研究</button>
             </div>
           </div>
           <div class="editor-tools" id="editorTools">
@@ -188,14 +190,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
             <button data-tool="0">擦除</button>
             <button data-tool="clear">清空</button>
           </div>
-          <div class="editor-row">
-            <span>红手牌:<input type="number" id="edRedHand" min="0" max="9" value="0"></span>
-            <span>蓝手牌:<input type="number" id="edBlueHand" min="0" max="9" value="0"></span>
-            <select id="edTurn">
-              <option value="1">红先走</option>
-              <option value="2">蓝先走</option>
-            </select>
-          </div>
+          <div class="editor-stats"><div class="editor-stat"><b>红方棋子统计</b><div>棋盘：<strong id="edRedBoardCount">0</strong> 枚</div><div>待摆：<input type="number" id="edRedHand" min="0" max="9" value="9"> 枚</div><div>已被吃：<input type="number" id="edRedCaptured" min="0" max="9" value="0"> 枚</div><small id="edRedPhase">布子中</small></div><div class="editor-stat"><b>蓝方棋子统计</b><div>棋盘：<strong id="edBlueBoardCount">0</strong> 枚</div><div>待摆：<input type="number" id="edBlueHand" min="0" max="9" value="9"> 枚</div><div>已被吃：<input type="number" id="edBlueCaptured" min="0" max="9" value="0"> 枚</div><small id="edBluePhase">布子中</small></div></div>
+          <div class="editor-row"><span style="font-size:12px;opacity:.75;">棋盘 + 待摆 + 已被吃 = 每方 9 枚</span><select id="edTurn"><option value="1">红先走</option><option value="2">蓝先走</option></select></div>
           <div class="editor-row" style="font-size:12px;">
             <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
               <input type="checkbox" id="edRemoving"> 处于成三吃子阶段
@@ -274,6 +270,7 @@ class Game {
   constructor() {
     this.board = new Array(24).fill(0);
     this.inHand = [0, 9, 9];
+    this.captured = [0, 0, 0]; // -1 表示已吃数量未知
     this.turn = 1; this.winner = 0; this.quiet = 0;
     this.removing = false; this.draw = false; this.repeated = false;
     this.selected = -1;
@@ -339,7 +336,7 @@ class Game {
     if (this.over() || i < 0 || i >= 24) return false;
     if (this.removing) {
       if (!this.canRemove(i)) return false;
-      this.save(); this.board[i] = 0; this.removing = false; this.quiet = 0; this.endTurn();
+      this.save(); const victim=this.board[i]; if(this.captured[victim]>=0)this.captured[victim]++; this.board[i]=0;this.removing=false;this.quiet=0;this.endTurn();
       return true;
     }
     if (this.inHand[this.turn] > 0) {
@@ -392,16 +389,14 @@ class Game {
   turnsBy(p) { let n = 0; for (const s of this.history) if (s[26] === p && s[29] === 0) n++; return n; }
   hasHistoryFor(p) { return this.history.some(s => s[26] === p); }
   snapshot() {
-    return this.board.concat([this.inHand[1], this.inHand[2], this.turn, this.winner, this.quiet,
-      this.removing ? 1 : 0, this.draw ? 1 : 0, this.positions.length, this.repeated ? 1 : 0]);
+    return this.board.concat([this.inHand[1],this.inHand[2],this.turn,this.winner,this.quiet,this.removing?1:0,this.draw?1:0,this.positions.length,this.repeated?1:0,this.captured[1],this.captured[2]]);
   }
   save() { this.history.push(this.snapshot()); }
   restore(s) {
     this.board = s.slice(0, 24);
     this.inHand = [0, s[24], s[25]];
     this.turn = s[26]; this.winner = s[27]; this.quiet = s[28];
-    this.removing = s[29] === 1; this.draw = s[30] === 1; this.repeated = s[32] === 1;
-    this.selected = -1; this.endReason = 0;
+    this.removing=s[29]===1;this.draw=s[30]===1;this.repeated=s[32]===1;this.captured=s.length>=35?[0,s[33],s[34]]:[0,-1,-1];this.selected=-1;this.endReason=0;
   }
   undo() {
     if (!this.history.length) return false;
@@ -419,14 +414,14 @@ class Game {
   }
   toFEN() {
     const b = this.board.map(v => v === 1 ? 'r' : v === 2 ? 'b' : '.').join('');
-    return `${b}_${this.inHand[1]}_${this.inHand[2]}_${this.turn}_${this.removing ? 1 : 0}_${this.flyAllowed ? 1 : 0}`;
+    return `${b}_${this.inHand[1]}_${this.inHand[2]}_${this.turn}_${this.removing?1:0}_${this.flyAllowed?1:0}_${this.captured[1]<0?"?":this.captured[1]}_${this.captured[2]<0?"?":this.captured[2]}`;
   }
   static fromFEN(fen) {
     if (typeof fen !== 'string') throw new Error('FEN 必须是文本');
     const clean = fen.trim().replace(/^#?fen=/i, '');
     const parts = clean.split('_');
-    if (parts.length !== 6) throw new Error('FEN 字段数量错误：应为 6 项');
-    const [b, h1s, h2s, turns, removingS, flyS] = parts;
+    if(parts.length!==6&&parts.length!==8)throw new Error('FEN 字段数量错误：应为 6 项或 8 项');
+    const [b,h1s,h2s,turns,removingS,flyS,c1s,c2s]=parts;
     if (!/^[rb.]{24}$/.test(b)) throw new Error('棋盘字段必须恰好包含 24 个 r、b 或 .');
     if (!/^[0-9]$/.test(h1s) || !/^[0-9]$/.test(h2s)) throw new Error('备用棋子数量必须是 0 到 9 的整数');
     if (turns !== '1' && turns !== '2') throw new Error('行棋方字段只能是 1 或 2');
@@ -436,8 +431,10 @@ class Game {
     for (let i = 0; i < 24; i++) g.board[i] = b[i] === 'r' ? 1 : b[i] === 'b' ? 2 : 0;
     const h1 = Number(h1s), h2 = Number(h2s);
     if (g.count(1) + h1 > 9 || g.count(2) + h2 > 9) throw new Error('棋子总数超过每方 9 枚的上限');
-    g.inHand = [0, h1, h2];
-    g.turn = Number(turns);
+    if(Math.abs(h1-h2)>1)throw new Error('双方待摆棋子数量差距最多只能为 1');g.inHand=[0,h1,h2];
+    if(parts.length===8){if(!/^(?:[0-9]|\?)$/.test(c1s)||!/^(?:[0-9]|\?)$/.test(c2s))throw new Error('已被吃棋子数量格式错误');g.captured=[0,c1s==='?'?-1:Number(c1s),c2s==='?'?-1:Number(c2s)];for(const color of [1,2])if(g.captured[color]>=0&&g.count(color)+g.inHand[color]+g.captured[color]!==9)throw new Error('棋子总数不守恒');}
+    else g.captured=[0,g.count(1)+h1===9?0:-1,g.count(2)+h2===9?0:-1];
+    g.turn=Number(turns);
     g.removing = removingS === '1';
     g.flyAllowed = flyS === '1';
     if (g.removing) {
@@ -458,7 +455,7 @@ class Game {
     const part = text.split('|'), g = new Game();
     const split = t => {
       const a = t.split(',').map(Number);
-      if (a.length !== 33 || a.some(v => !Number.isInteger(v))) throw new Error('bad save');
+      if(![33,35].includes(a.length)||a.some(v=>!Number.isInteger(v)))throw new Error('bad save');
       return a;
     };
     g.restore(split(part[0]));
@@ -474,14 +471,14 @@ class Game {
   }
 }
 
-// 1.11：统一校验旧版与新版存档，阻止损坏数据进入棋局状态。
+// 1.12：统一校验旧版与新版存档，阻止损坏数据进入棋局状态。
 const deserializeV110 = Game.deserialize;
 Game.deserialize = function(text) {
   if (typeof text !== 'string' || text.length > 2000000) throw new Error('存档为空或超过安全长度');
   const g = deserializeV110.call(this, text);
   const validSide = v => Number.isInteger(v) && v >= 0 && v <= 2;
   if (!Array.isArray(g.board) || g.board.length !== 24 || !g.board.every(validSide)) throw new Error('棋盘数据损坏');
-  if (![g.inHand[1], g.inHand[2]].every(v => Number.isInteger(v) && v >= 0 && v <= 9)) throw new Error('备用棋子数据损坏');
+  if(![g.inHand[1],g.inHand[2]].every(v=>Number.isInteger(v)&&v>=0&&v<=9))throw new Error('备用棋子数据损坏');if(![g.captured[1],g.captured[2]].every(v=>Number.isInteger(v)&&v>=-1&&v<=9))throw new Error('已吃棋子数据损坏');
   if (![1,2].includes(g.turn) || !Number.isInteger(g.quiet) || g.quiet < 0) throw new Error('行棋状态数据损坏');
   if (g.history.length > 10000 || g.positions.length > 10000) throw new Error('历史记录超过允许范围');
   // 兼容 1.10：旧版重复局面列表没有登记初始局面；迁移时同步修正快照中的历史长度。
@@ -492,9 +489,9 @@ Game.deserialize = function(text) {
     for (const snap of g.history) snap[31] = Number(snap[31] || 0) + 1;
   }
   for (const snap of g.history) {
-    if (!Array.isArray(snap) || snap.length !== 33 || !snap.slice(0,24).every(validSide) ||
+    if(!Array.isArray(snap)||![33,35].includes(snap.length)||!snap.slice(0,24).every(validSide)||
         ![1,2].includes(snap[26]) || !Number.isInteger(snap[24]) || !Number.isInteger(snap[25]) ||
-        snap[24] < 0 || snap[24] > 9 || snap[25] < 0 || snap[25] > 9) throw new Error('历史快照损坏');
+        snap[24]<0||snap[24]>9||snap[25]<0||snap[25]>9||(snap.length>=35&&!snap.slice(33,35).every(v=>Number.isInteger(v)&&v>=-1&&v<=9)))throw new Error('历史快照损坏');
   }
   if (g.positions.some(k => typeof k !== 'string' || !/^\d{3}[012]{24}$/.test(k))) throw new Error('重复局面记录损坏');
   if (!Number.isFinite(g.quietLimit) || g.quietLimit < 1 || g.quietLimit > 1000) g.quietLimit = 100;
@@ -1854,8 +1851,9 @@ let reviewTaskId = 0;
 let activeStep = -1;
 let mainLineSave = null;
 let branchOriginStep = -1;
-let editorTool = 1;
-let drawerState = 0; // 0: 默认, 1: 半屏, 2: 全展开, 3: 收起
+let editorTool=1;
+let researchMode={active:false,phase:"inactive"};
+let drawerState=0; // 0: 默认, 1: 半屏, 2: 全展开, 3: 收起
 
 function later(fn, ms) {
   const t = setTimeout(() => { timers.delete(t); fn(); }, ms);
@@ -2160,6 +2158,7 @@ function formatEvalScore(sc) {
 }
 
 function toggleLiveAnalyze(forceState) {
+  if (board && board.editorMode && forceState !== false) { toast('请先完成摆局并进入实时分析'); return; }
   liveAnalyze = forceState !== undefined ? forceState : !liveAnalyze;
   $('toggleAnalyzeBtn').textContent = liveAnalyze ? '关闭实时分析' : '开启实时分析';
   $('toggleAnalyzeBtn').className = liveAnalyze ? 'primary' : '';
@@ -2175,9 +2174,10 @@ function toggleLiveAnalyze(forceState) {
     updateBar();
   } else {
     switchTab('engine');
-    multiKey = '';
+    multiKey='';
     runLiveMultiPV();
   }
+  updateResearchDisplay();
 }
 
 function runLiveMultiPV() {
@@ -2423,64 +2423,11 @@ function drawEvalChart(hoverIdx = -1) {
   });
 }
 
-function toggleEditor(open) {
-  board.editorMode = open;
-  $('editorPanel').hidden = !open;
-  if (open) {
-    stopAi();
-    if (liveAnalyze) toggleLiveAnalyze(false);
-    puzzle = -1;
-    mode = 0;
-    campaign = false;
-    mainLineSave = null;
-    activeStep = -1;
-    $('branchBanner').hidden = true;
-    board.clearHint();
-    board.multiArrows = [];
-    board.previewMove = null;
-    const g = board.game;
-    $('edRedHand').value = g.inHand[1];
-    $('edBlueHand').value = g.inHand[2];
-    $('edTurn').value = String(g.turn);
-    $('edRemoving').checked = g.removing;
-    $('edPlaySide').value = String(board.bottomColor);
-    validateEditorBoard();
-    switchTab('control');
-  }
-  refresh();
-}
-
-function validateEditorBoard() {
-  const g = board.game;
-  g.inHand[1] = Math.max(0, Math.min(9, Number($('edRedHand').value) || 0));
-  g.inHand[2] = Math.max(0, Math.min(9, Number($('edBlueHand').value) || 0));
-  g.turn = Number($('edTurn').value) === 2 ? 2 : 1;
-  g.removing = $('edRemoving').checked;
-  g.winner = 0; g.draw = false;
-  g.history = []; g.positions = [g.key()];
-
-  const rTotal = g.count(1) + g.inHand[1];
-  const bTotal = g.count(2) + g.inHand[2];
-  const msg = $('edValidation');
-  if (rTotal > 9 || bTotal > 9) {
-    msg.style.color = '#D32F2F';
-    msg.textContent = `子力超限：红方共 ${rTotal} 子，蓝方共 ${bTotal} 子（每方最多 9 子）`;
-    return false;
-  }
-  if (g.removing && g.count(3 - g.turn) === 0) {
-    msg.style.color = '#D32F2F';
-    msg.textContent = '非法吃子态：对方盘面无子可吃';
-    return false;
-  }
-  if (rTotal < 3 || bTotal < 3) {
-    msg.style.color = '#EF6C00';
-    msg.textContent = '提示：某方总子力不足 3 子，开局即判负';
-    return true;
-  }
-  msg.style.color = '#2E7D32';
-  msg.textContent = `局面合法（红 ${g.count(1)}+${g.inHand[1]}，蓝 ${g.count(2)}+${g.inHand[2]}）`;
-  return true;
-}
+function syncResearchInputs(){const g=board.game;$('edRedHand').value=g.inHand[1];$('edBlueHand').value=g.inHand[2];$('edRedCaptured').value=g.captured[1]>=0?g.captured[1]:'';$('edBlueCaptured').value=g.captured[2]>=0?g.captured[2]:'';$('edTurn').value=String(g.turn);$('edRemoving').checked=g.removing;updateResearchDisplay();}
+function updateResearchDisplay(){const g=board.game;const name=researchMode.phase==='editing'?'摆局编辑中':researchMode.phase==='analysis'?(liveAnalyze?'实时分析中':'研究分析（引擎暂停）'):researchMode.phase==='play'?'研究局对弈中':'未开启';$('researchBanner').hidden=!researchMode.active;$('researchSummary').textContent='研究模式：'+name;$('researchCounts').textContent=`红方：棋盘 ${g.count(1)} · 待摆 ${g.inHand[1]} · 已吃 ${g.captured[1]<0?'未确认':g.captured[1]}　｜　蓝方：棋盘 ${g.count(2)} · 待摆 ${g.inHand[2]} · 已吃 ${g.captured[2]<0?'未确认':g.captured[2]}`;$('edRedBoardCount').textContent=g.count(1);$('edBlueBoardCount').textContent=g.count(2);$('edRedPhase').textContent=g.inHand[1]>0?'布子中':'已完成布子';$('edBluePhase').textContent=g.inHand[2]>0?'布子中':'已完成布子';const editing=researchMode.phase==='editing';document.querySelectorAll('#editorTools button,#editorPanel input,#editorPanel select').forEach(n=>n.disabled=researchMode.active&&!editing);$('edReturnEditBtn').hidden=!researchMode.active||editing;$('researchReturnBtn').hidden=!researchMode.active||editing;$('edStartAnalyze').disabled=!editing;$('edStartPlay').disabled=!editing;}
+function toggleEditor(open){if(open){stopAi();if(liveAnalyze)toggleLiveAnalyze(false);researchMode={active:true,phase:'editing'};board.editorMode=true;$('editorPanel').hidden=false;puzzle=-1;mode=0;campaign=false;mainLineSave=null;activeStep=-1;$('branchBanner').hidden=true;board.clearHint();board.multiArrows=[];board.previewMove=null;$('edPlaySide').value=String(board.bottomColor);syncResearchInputs();validateEditorBoard();switchTab('control');}else{if(liveAnalyze)toggleLiveAnalyze(false);researchMode={active:false,phase:'inactive'};board.editorMode=false;$('editorPanel').hidden=true;}updateResearchDisplay();refresh();}
+function returnToResearchEditor(){if(!researchMode.active)return;stopAi();if(liveAnalyze)toggleLiveAnalyze(false);mode=0;campaign=false;puzzle=-1;researchMode.phase='editing';board.editorMode=true;$('editorPanel').hidden=false;syncResearchInputs();switchTab('control');validateEditorBoard();refresh();}
+function validateEditorBoard(){const g=board.game;const h1=$('edRedHand').value.trim(),h2=$('edBlueHand').value.trim(),c1=$('edRedCaptured').value.trim(),c2=$('edBlueCaptured').value.trim(),isCount=v=>/^\d+$/.test(v)&&Number(v)<=9;const msg=$('edValidation');if(!isCount(h1)||!isCount(h2)||(c1!==''&&!isCount(c1))||(c2!==''&&!isCount(c2))){msg.style.color='#D32F2F';msg.textContent='数量必须填写 0 到 9 之间的整数；已被吃数量可留空表示未知';return false;}g.inHand[1]=Number(h1);g.inHand[2]=Number(h2);g.captured[1]=c1===''?-1:Number(c1);g.captured[2]=c2===''?-1:Number(c2);g.turn=Number($('edTurn').value)===2?2:1;g.removing=$('edRemoving').checked;g.winner=0;g.draw=false;g.endReason=0;g.history=[];g.positions=[g.key()];const r=g.count(1),b=g.count(2),rt=r+g.inHand[1]+g.captured[1],bt=b+g.inHand[2]+g.captured[2];updateResearchDisplay();if(Math.abs(g.inHand[1]-g.inHand[2])>1){msg.style.color='#D32F2F';msg.textContent='布子顺序错误：双方待摆数量差距最多只能为 1 枚';return false;}if(g.captured[1]<0||g.captured[2]<0){msg.style.color='#EF6C00';msg.textContent='已被吃数量尚未确认。请手动填写，不能把未摆棋子自动算作已被吃。';return false;}if(rt!==9||bt!==9){msg.style.color='#D32F2F';msg.textContent=`棋子数量不守恒：红方 ${r}+${g.inHand[1]}+${g.captured[1]}=${rt}，蓝方 ${b}+${g.inHand[2]}+${g.captured[2]}=${bt}；每方必须恰好为 9`;return false;}if(g.removing&&g.count(3-g.turn)===0){msg.style.color='#D32F2F';msg.textContent='非法吃子态：对方盘面无子可吃';return false;}msg.style.color='#2E7D32';msg.textContent=`局面合法：红 ${r}+${g.inHand[1]}+${g.captured[1]}，蓝 ${b}+${g.inHand[2]}+${g.captured[2]}；待摆差距符合规则`;return true;}
 
 function openFenDialog() {
   const fen = board.game.toFEN();
@@ -2488,7 +2435,7 @@ function openFenDialog() {
   const fenInput = el('input', { type: 'text', value: fen });
   const linkInput = el('input', { type: 'text', value: url, readOnly: true });
   const box = el('div', { style: 'display:flex;flex-direction:column;gap:8px;font-size:13px;' },
-    el('div', { textContent: '当前局面 FEN 字符串（可修改后点击“加载 FEN”）：' }),
+    el('div', { textContent: '当前局面 FEN 字符串（新版同时保存已吃统计；旧版 6 字段格式仍可导入）：' }),
     fenInput,
     el('div', { textContent: '可直接分享的局面链接：' }),
     linkInput
@@ -2500,13 +2447,8 @@ function openFenDialog() {
     }, true],
     ['加载 FEN', () => {
       try {
-        const loaded = Game.fromFEN(fenInput.value);
-        if (board.editorMode) toggleEditor(false);
-        stopAi();
-        puzzle = -1; campaign = false; mode = 0;
-        board.game = loaded;
-        reset();
-        refresh();
+        const loaded=Game.fromFEN(fenInput.value),keepResearch=researchMode.active,wasEditing=board.editorMode;stopAi();if(liveAnalyze)toggleLiveAnalyze(false);puzzle=-1;campaign=false;mode=0;board.game=loaded;
+        if(keepResearch){researchMode.phase=wasEditing?'editing':'analysis';board.editorMode=wasEditing;$('editorPanel').hidden=false;syncResearchInputs();}else if(wasEditing)toggleEditor(false);reset();refresh();
         toast('已成功加载 FEN 局面');
       } catch (e) {
         toast('FEN 格式错误或子力超限');
@@ -2533,7 +2475,9 @@ function refresh() {
   board.locked = !board.editorMode && !g.over() && g.turn === aiColor();
   const who = side(g.turn);
   let s;
-  if (board.editorMode) s = '摆局研究模式 · 点击棋盘交点增删棋子';
+  if(researchMode.active&&researchMode.phase==='editing')s='摆局研究模式 · 点击棋盘交点增删棋子';
+  else if(researchMode.active&&researchMode.phase==='analysis')s='研究局面 · 实时分析';
+  else if(researchMode.active&&researchMode.phase==='play')s='研究局面对弈中';
   else if (failed) s = '步数用完,挑战失败';
   else if (g.draw) s = '和棋(' + g.drawReason() + ')';
   else if (g.winner) s = (g.endReason ? side(3 - g.winner) + (g.endReason === 3 ? '超时,' : '认输,') : '') + side(g.winner) + '获胜!';
@@ -2545,8 +2489,8 @@ function refresh() {
   if (puzzle >= 0 && !g.over() && !failed)
     s += ' · 还剩 ' + (PUZZLES[puzzle][2] - g.turnsBy(1) + (g.removing ? 1 : 0)) + ' 步';
 
-  $('status').textContent = s;
-  $('notice').textContent = warning();
+  $('status').textContent=s;updateResearchDisplay();
+  $('notice').textContent=warning();
   $('status2').hidden = !(store.get('face') && mode === 0 && puzzle < 0 && !board.editorMode && !mainLineSave);
   $('status2').textContent = s + (warning() ? ' · ' + warning() : '');
   showInfo();
@@ -2969,10 +2913,11 @@ function readResearchList(key) {
 function currentCompleteSave() {
   return {
     format: 'jiuziqi-complete-save',
-    formatVersion: 2,
-    appVersion: '1.11',
+    formatVersion: 3,
+    appVersion: '1.12',
     savedAt: new Date().toISOString(),
     mode, campaign, bottomColor: board.bottomColor,
+    researchMode: { ...researchMode },
     game: board.game.serialize(),
     mainLineSave, activeStep, branchOriginStep,
     playMillis, clock: Array.isArray(clock) ? clock.slice(0,3) : [0,0,0],
@@ -2981,7 +2926,7 @@ function currentCompleteSave() {
 }
 function applyCompleteSave(data) {
   if (!data || typeof data !== 'object' || data.format !== 'jiuziqi-complete-save' ||
-      ![1,2].includes(Number(data.formatVersion)) || typeof data.game !== 'string') {
+      ![1,2,3].includes(Number(data.formatVersion)) || typeof data.game !== 'string') {
     throw new Error('完整存档格式或版本不受支持');
   }
   const restored = Game.deserialize(data.game);
@@ -2991,9 +2936,9 @@ function applyCompleteSave(data) {
     restoredMain = data.mainLineSave;
   }
   stopAi();
-  if (board.editorMode) toggleEditor(false);
-  puzzle = -1;
-  board.game = restored;
+  if(board.editorMode||researchMode.active)toggleEditor(false);puzzle=-1;board.game=restored;
+  researchMode=data.researchMode&&data.researchMode.active&&['editing','analysis','play'].includes(data.researchMode.phase)?{active:true,phase:data.researchMode.phase}:{active:false,phase:'inactive'};
+  board.editorMode=researchMode.active&&researchMode.phase==='editing';$('editorPanel').hidden=!researchMode.active;
   mode = Math.max(0, Math.min(MODES.length - 1, Number(data.mode) || 0));
   campaign = !!data.campaign && mode > 0;
   board.bottomColor = Number(data.bottomColor) === 2 ? 2 : 1;
@@ -3005,8 +2950,7 @@ function applyCompleteSave(data) {
   branchOriginStep = Number.isInteger(data.branchOriginStep) ? data.branchOriginStep : -1;
   playMillis = Number.isFinite(data.playMillis) && data.playMillis >= 0 ? data.playMillis : 0;
   clock = Array.isArray(data.clock) && data.clock.length >= 3 ? data.clock.slice(0,3).map(v => Math.max(0,Number(v)||0)) : [0,0,0];
-  assisted = !!data.assisted; recorded = !!data.recorded; announced = restored.over();
-  refresh();
+  assisted=!!data.assisted;recorded=!!data.recorded;announced=restored.over();if(researchMode.active)syncResearchInputs();updateResearchDisplay();refresh();
 }
 function saveResearchArchive(name) {
   const list = readResearchList(RESEARCH_ARCHIVES_KEY);
@@ -3051,7 +2995,7 @@ function exportFullSave() {
     try {
       const blob = new Blob([data],{type:'application/json;charset=utf-8'});
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = 'jiuziqi-1.11-save-' + new Date().toISOString().slice(0,10) + '.json';
+      a.href = url; a.download = 'jiuziqi-1.12-save-' + new Date().toISOString().slice(0,10) + '.json';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url),1000);
       toast('完整存档文件已导出');
     } catch (e) { toast('当前浏览器不支持文件下载，请复制存档文本'); }
@@ -3080,7 +3024,7 @@ function saveResearchBranch() {
     ['保存分支',() => {
       list.unshift({id:'b'+Date.now().toString(36),name:(field.value||'未命名分支').trim().slice(0,60),
         savedAt:new Date().toISOString(),save:board.game.serialize(),parentSave:mainLineSave,
-        originStep:branchOriginStep,activeStep});
+        researchMode:{...researchMode},originStep:branchOriginStep,activeStep});
       store.set(RESEARCH_BRANCHES_KEY,list.slice(0,30));
       toast('研究分支已保存');
     },true],['取消']
@@ -3098,7 +3042,7 @@ function manageResearchBranches() {
           stopAi(); board.game=restored; mainLineSave=r.parentSave||null;
           branchOriginStep=Number.isInteger(r.originStep)?r.originStep:-1;
           activeStep=Number.isInteger(r.activeStep)?r.activeStep:-1;
-          puzzle=-1; board.editorMode=false; $('editorPanel').hidden=true; announced=restored.over();
+          puzzle=-1;researchMode=r.researchMode&&r.researchMode.active&&['editing','analysis','play'].includes(r.researchMode.phase)?{active:true,phase:r.researchMode.phase}:{active:false,phase:'inactive'};board.editorMode=researchMode.active&&researchMode.phase==='editing';$('editorPanel').hidden=!researchMode.active;if(researchMode.active)syncResearchInputs();updateResearchDisplay();announced=restored.over();
           board.lastMove=-1; refresh(); toast('研究分支已加载');
         } catch(e) { toast('该分支数据损坏'); }
       },true],
@@ -3138,7 +3082,7 @@ const PAGES = [
   ['1/4 落子', '双方各 9 枚棋子,红方先手,轮流放到空点上。可以点击点位,也可以从备用区拖过去。'],
   ['2/4 成三吃子', '三子沿直线相连即“成三”(金色连线),可以吃掉对方一子。对方成三中的子受保护,除非他的子全在成三中。'],
   ['3/4 走子', '18 枚子落完后,每次把一枚己方棋子沿线移到相邻空点。图中绿圈是可走的位置。'],
-  ['4/4 飞子与专业分析', '只剩 3 子时可飞到任意空点。1.11 提供实时 Multi-PV 分析、局势评估曲线、研究分支与完整存档。'],
+  ['4/4 飞子与专业分析', '只剩 3 子时可飞到任意空点。1.12 提供实时 Multi-PV 分析、局势评估曲线、研究分支与完整存档。'],
 ];
 function tutorial(page) {
   const canvas = el('canvas', { className: 'mini' });
@@ -3156,11 +3100,13 @@ function tutorial(page) {
 }
 
 function rules() {
-  modal('规则与功能说明 (v1.11)', '1. 红方先手,双方轮流落子,每人 9 枚。三子沿直线相连为“成三”,可吃掉对方非成三保护的一子。\n\n' +
+  modal('规则与功能说明 (v1.12)', '1. 红方先手,双方轮流落子,每人 9 枚。三子沿直线相连为“成三”,可吃掉对方非成三保护的一子。\n\n' +
     '2. 子落完后沿线移动一格;只剩 3 子时可飞到任意空位。对方少于 3 子或无路可走即获胜。\n\n' +
     '3. 实时引擎分析:开启后同步计算 Top 3 候选着法并在棋盘绘制多色箭头与主变例。\n\n' +
     '4. 局势曲线复盘:生成全盘红蓝局势评估曲线,点击任意着法可进入分支推演并一键返回实战主线。\n\n' +
-    '5. 摆局研究:自由摆放棋子、左右镜像、调整手牌数与先手,支持 FEN 导入与链接分享。', [['知道了']]);
+    '5. 摆局研究:显示棋盘、待摆、已吃三类数量;每方总数必须为 9,双方待摆差最多为 1。\n\n' +
+    '6. 编辑、实时分析与研究对弈状态明确区分,可随时返回摆局编辑;研究统计随吃子更新并写入完整存档。\n\n' +
+    '7. 新版 FEN 保存已吃统计,兼容旧版 6 字段 FEN;未知吃子数必须手动确认。', [['知道了']]);
 }
 
 function showStats() {
@@ -3272,6 +3218,10 @@ function boot() {
     const g = board.game;
     const oldColor = g.board[pt];
     const newColor = editorTool === 'clear' ? 0 : Number(editorTool);
+    const nextHand=[0,g.inHand[1],g.inHand[2]];
+    if(editorTool==='clear'){for(let color=1;color<=2;color++)nextHand[color]+=g.count(color);}
+    else if(oldColor!==newColor){if(oldColor!==0)nextHand[oldColor]++;if(newColor!==0)nextHand[newColor]--;}
+    if(Math.abs(nextHand[1]-nextHand[2])>1){toast('操作会使双方待摆棋子数量相差超过 1，已阻止本次修改');return;}
     if (editorTool === 'clear') {
       for (let color = 1; color <= 2; color++)
         g.inHand[color] = Math.min(9, g.inHand[color] + g.count(color));
@@ -3285,9 +3235,7 @@ function boot() {
       if (newColor !== 0) g.inHand[newColor]--;
       g.board[pt] = newColor;
     }
-    $('edRedHand').value = g.inHand[1];
-    $('edBlueHand').value = g.inHand[2];
-    validateEditorBoard();
+    syncResearchInputs();validateEditorBoard();
     board.invalidate();
   };
 
@@ -3359,12 +3307,12 @@ function boot() {
       const t = btn.dataset.tool;
       if (t === 'clear') {
         const g = board.game;
+        const nextHand=[0,g.inHand[1]+g.count(1),g.inHand[2]+g.count(2)];
+        if(Math.abs(nextHand[1]-nextHand[2])>1){toast('清空后双方待摆数量差距会超过 1，已阻止操作');return;}
         for (let color = 1; color <= 2; color++)
           g.inHand[color] = Math.min(9, g.inHand[color] + g.count(color));
         g.board.fill(0);
-        $('edRedHand').value = g.inHand[1];
-        $('edBlueHand').value = g.inHand[2];
-        validateEditorBoard();
+        syncResearchInputs();validateEditorBoard();
         board.invalidate();
         return;
       }
@@ -3373,28 +3321,21 @@ function boot() {
       btn.classList.add('selected');
     };
   });
-  $('edRedHand').onchange = validateEditorBoard;
-  $('edBlueHand').onchange = validateEditorBoard;
+  $('edRedHand').onchange=validateEditorBoard;$('edBlueHand').onchange=validateEditorBoard;$('edRedCaptured').onchange=validateEditorBoard;$('edBlueCaptured').onchange=validateEditorBoard;
   $('edTurn').onchange = validateEditorBoard;
   $('edRemoving').onchange = validateEditorBoard;
-  $('edStartAnalyze').onclick = () => {
-    if (!validateEditorBoard()) return;
-    toggleEditor(false);
-    toggleLiveAnalyze(true);
-  };
+  $('edStartAnalyze').onclick=()=>{if(!validateEditorBoard())return;stopAi();board.editorMode=false;researchMode={active:true,phase:'analysis'};$('editorPanel').hidden=false;updateResearchDisplay();toggleLiveAnalyze(true);refresh();};
+  $('researchReturnBtn').onclick=returnToResearchEditor;$('edReturnEditBtn').onclick=returnToResearchEditor;
   $('edStartPlay').onclick = () => {
     if (!validateEditorBoard()) return;
-    const customSave = board.game.serialize();
-    const mySide = Number($('edPlaySide').value) === 2 ? 2 : 1;
-    toggleEditor(false);
-    board.bottomColor = mySide;
+    const customSave=board.game.serialize();const mySide=Number($('edPlaySide').value)===2?2:1;
+    board.editorMode=false;researchMode={active:true,phase:'play'};$('editorPanel').hidden=false;updateResearchDisplay();
+    board.bottomColor=mySide;
     store.set('bottom', mySide);
     mode = 5;
     campaign = false;
     puzzle = -1;
-    board.game = Game.deserialize(customSave);
-    reset();
-    refresh();
+    board.game=Game.deserialize(customSave);reset();updateResearchDisplay();refresh();
   };
 
   document.addEventListener('keydown', e => {
