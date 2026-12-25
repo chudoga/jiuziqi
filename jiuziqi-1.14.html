@@ -305,6 +305,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
  #editorStageSlot{grid-column:1;grid-row:2}.editor-howto{grid-column:1;grid-row:3}
  #editorPanelSlot{grid-column:1;grid-row:4}.editor-footer{grid-column:1;grid-row:5}
 }
+
+#app[hidden]{display:none!important}
+@media(min-width:521px){
+ .editor-dialog{grid-template-rows:auto minmax(0,1fr) auto auto!important}
+ #editorStageSlot{grid-column:1;grid-row:2/4}
+ .editor-howto{grid-column:2;grid-row:2}
+ #editorPanelSlot{grid-column:2;grid-row:3;align-self:end}
+ .editor-footer{grid-column:1/3;grid-row:4}
+}
 </style>
 </head>
 <body>
