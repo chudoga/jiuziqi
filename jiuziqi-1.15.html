@@ -1475,11 +1475,22 @@ const DEFAULTS = { mode: 0, campaign: false, unlocked: 1, cleared: false, sound:
   quietHalf: 50, timeLimit: 0, face: false, bar: true, threatWarn: false };
 
 const memory = {};
+const STORE_SCHEMA_VERSION = 2;
 const store = {
+  migrate() {
+    let version = 0;
+    try { version = Number(localStorage.getItem('jiuziqi.schemaVersion') || 0); } catch (e) {}
+    if (version < 1) {
+      for (const [key, value] of Object.entries(DEFAULTS)) {
+        try { if (localStorage.getItem('jiuziqi.' + key) === null) localStorage.setItem('jiuziqi.' + key, JSON.stringify(value)); } catch (e) {}
+      }
+    }
+    try { localStorage.setItem('jiuziqi.schemaVersion', String(STORE_SCHEMA_VERSION)); } catch (e) {}
+  },
   get(key, fallback = DEFAULTS[key]) {
     let v = memory[key];
     if (v === undefined) {
-      try { const s = localStorage.getItem('jiuziqi.' + key); if (s !== null) v = JSON.parse(s); } catch (e) {}
+      try { const raw = localStorage.getItem('jiuziqi.' + key); if (raw !== null) v = JSON.parse(raw); } catch (e) { v = undefined; }
     }
     return v === undefined ? fallback : v;
   },
@@ -1488,6 +1499,7 @@ const store = {
     try { localStorage.setItem('jiuziqi.' + key, JSON.stringify(value)); } catch (e) {}
   },
 };
+store.migrate();
 
 const NONE = -2, FROM_TRAY = -1;
 
