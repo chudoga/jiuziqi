@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="九子棋 1.12：人机对弈、专业引擎分析、棋谱复盘、研究分支、局面编辑与完整存档。">
-<meta name="application-name" content="九子棋 1.12">
-<title>九子棋 1.12 · 专业对弈与研究系统版</title>
+<meta name="description" content="九子棋 1.13：人机对弈、专业引擎分析、棋谱复盘、研究分支、局面编辑与完整存档。">
+<meta name="application-name" content="九子棋 1.13">
+<title>九子棋 1.13 · 专业对弈与研究系统版</title>
 <style>
 :root { --background: #FFF6E5; --text: #3E2723; --panel: rgba(255,255,255,0.78); --panel-solid: #FFFDF8; --border: rgba(91,58,30,0.2); --accent: #D84315; --muted: rgba(0,0,0,.58); color-scheme: light; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -157,86 +157,34 @@ textarea { resize: none; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-height: 520px) and (orientation: landscape) { #side { min-width: 260px; max-width: 360px; padding: 6px; } #status { font-size: 15px; min-height: 20px; } .tabs { margin: 3px 0; } #panelWrap { gap: 3px; } #buttons .row { margin-top: 3px; } button { padding-top: 6px; padding-bottom: 6px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+#app{display:grid;grid-template-columns:66px minmax(0,1fr) minmax(245px,310px);grid-template-rows:minmax(0,1fr);gap:9px;max-width:1500px;padding:8px}
+#leftNav{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:8px;min-width:0;padding:4px 0}.nav-button{min-height:54px;padding:8px 3px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;letter-spacing:2px;font-size:13px;font-weight:650;border-radius:9px}.nav-button.active{background:#5D4037;color:#fff;border-color:#5D4037}.nav-menu{margin-top:auto}
+#mainArea{position:relative;grid-column:2;grid-row:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:5px}#top{flex:none;text-align:center}#status{font-size:16px;min-height:22px}#buttons{flex:none}#buttons .row{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin:0}#buttons .row button{min-width:0;min-height:38px;padding:5px 2px;font-size:12px;white-space:nowrap;overflow:hidden}#buttons button[data-icon]{font-size:0!important}#buttons button[data-icon]::before{font-size:13px;margin:0 3px 0 0}#buttons button[data-icon]::after{font-size:12px;content:attr(data-full)}
+#stage{flex:1;min-height:0;min-width:0;position:relative;border-radius:10px;overflow:hidden}#side{grid-column:3;grid-row:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:9px;overflow:hidden}#panelWrap{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:9px}#pane-control{display:none}.pane{display:flex;flex-direction:column;gap:6px;min-height:0}#pane-engine{flex:1;min-height:130px}#pane-engine[hidden],#chartSection[hidden],#notationSection[hidden]{display:none!important}.panel-title{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;padding:3px 2px;flex:none}.panel-title span{font-size:11px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.engine-header{padding:5px 7px}.pv-list{min-height:75px}#chartSection{display:flex;flex-direction:column;gap:5px;flex:none}#evalChartBox{height:88px;flex:none}#notationSection{display:flex;flex-direction:column;flex:1;min-height:100px}.move-table{min-height:80px}
+#layoutPanel{position:absolute;right:8px;top:52px;z-index:15;width:min(300px,calc(100vw - 90px));box-shadow:0 8px 28px rgba(0,0,0,.18)}.layout-panel .panel-toggles{display:flex;flex-direction:column;gap:8px}.panel-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:30px}.panel-toggle-row span{font-size:13px}.switch{appearance:none;-webkit-appearance:none;width:42px;height:24px;border:0;border-radius:20px;background:#aaa;position:relative;cursor:pointer;flex:none;transition:background .18s}.switch::after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0004;transition:transform .18s}.switch[aria-checked="true"]{background:#2E7D32}.switch[aria-checked="true"]::after{transform:translateX(18px)}
+#bar{position:absolute;z-index:5;display:block;pointer-events:none;left:0;top:0;transform:none;width:10px}#bar[hidden]{display:none!important}#barbox{position:absolute;inset:0;width:10px;height:100%;min-height:0;border-radius:3px;background:#242424;overflow:hidden;box-shadow:inset 0 0 2px #0008}#barred{position:absolute;left:0;bottom:0;width:100%;height:50%;background:#C62828;transition:height .35s ease}#barlabel{display:none}
+#analysisModeBtn{min-width:0;display:block}#openEditorBtn{font-size:12px!important;min-width:0}#openEditorBtn::before{font-size:13px!important}
+#editorVeil{padding:8px}.editor-dialog{width:min(1120px,99vw);max-height:98dvh;display:grid;grid-template-columns:minmax(0,1fr) 225px;grid-template-rows:auto minmax(0,1fr) auto auto;gap:8px;padding:10px}.editor-dialog-head,.editor-howto,.editor-footer{grid-column:1/-1}#editorStageSlot{grid-column:1;grid-row:2;min-width:0}#editorStageSlot #stage{height:min(62vh,650px);min-height:300px}#editorPanelSlot{grid-column:2;grid-row:2;align-self:stretch;display:flex;align-items:center}#editorPanel{width:100%;padding:8px;gap:12px}.editor-tools{display:flex;flex-direction:column;gap:8px}.editor-tools button,.turn-buttons button{min-height:42px;padding:10px 12px;font-size:13px}.turn-buttons{display:flex;flex-direction:column;gap:8px}.editor-row button{min-height:40px;padding:9px 12px}.editor-howto{grid-column:2;grid-row:3;max-height:26vh;overflow:auto}.editor-footer{grid-row:4}
+@media(orientation:portrait){#app{grid-template-columns:52px minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(120px,30vh);gap:6px}#leftNav{grid-column:1;grid-row:1/3}#mainArea{grid-column:2;grid-row:1;min-height:0}#side{grid-column:2;grid-row:2;min-height:0;padding:6px}#panelWrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;overflow:auto}#pane-engine{grid-column:1;grid-row:1/3;min-height:0}#chartSection{grid-column:2;grid-row:1;min-height:0}#evalChartBox{height:58px}#notationSection{grid-column:2;grid-row:2;min-height:0;max-height:none}#buttons .row{gap:2px}#buttons .row button{font-size:10px;padding:4px 0;min-height:34px}#buttons button[data-icon]::before{font-size:11px;margin:0}#buttons button[data-icon]::after{font-size:9px;content:attr(data-short)}#status{font-size:13px;min-height:18px}}
+@media(max-width:600px) and (orientation:portrait){#app{padding:5px;grid-template-columns:42px minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(112px,29vh);gap:5px}.nav-button{min-height:48px;font-size:12px}#buttons .row button{font-size:0!important}#buttons .row button::before{font-size:13px!important;margin:0!important}#buttons .row button::after{content:none!important}#layoutPanel{top:45px;right:5px}.editor-dialog{display:flex;flex-direction:column;overflow:auto}#editorStageSlot{order:1}#editorStageSlot #stage{height:48vh;min-height:240px}#editorPanelSlot{order:2}.editor-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.turn-buttons{display:grid;grid-template-columns:1fr 1fr}#editorPanel{padding:4px}.editor-howto{order:3}.editor-footer{order:4}.editor-tools button,.turn-buttons button{min-height:38px;padding:8px 5px}}
+@media(max-height:540px) and (orientation:landscape){#app{grid-template-columns:54px minmax(0,1fr) 245px;padding:5px}#buttons .row button{min-height:30px}#editorStageSlot #stage{height:54vh;min-height:200px}}
+
 </style>
 </head>
 <body>
 <noscript>请用浏览器打开本文件，并允许运行脚本。</noscript>
 <div id="app">
-  <div id="status2" hidden></div>
-  <div id="stage"><canvas id="board"></canvas><div id="bar" hidden><div id="barbox"><div id="barred"></div></div><span id="barlabel">均势</span></div></div>
-  <div id="side">
-    <div id="top">
-      <div id="status"></div>
-      <div id="notice"></div>
-      <div id="info"></div>
-    </div>
-
-    <div id="researchBanner" hidden style="margin:4px 0;padding:7px 9px;border:1px solid rgba(142,36,170,.35);border-radius:7px;background:rgba(142,36,170,.09);font-size:12px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><b id="researchSummary">研究模式：未开启</b><button id="researchReturnBtn" hidden style="padding:3px 8px;font-size:12px;">返回摆棋</button></div><div id="researchCounts" style="margin-top:4px;line-height:1.5;font-variant-numeric:tabular-nums;"></div></div>
-    <div class="tabs" id="sideTabs">
-      <button data-tab="control" class="active-tab">分析模式</button>
-      <button data-tab="engine">引擎分析</button>
-    </div>
-
-    <div id="panelWrap">
-      <div class="pane active" id="pane-control">
-        <div class="row">
-          <button id="analysisModeBtn" aria-pressed="false" title="切换棋盘分析箭头显示">分析</button>
-          <button id="openEditorBtn" aria-label="摆棋" title="打开摆棋窗口">摆棋</button>
-          <button id="layoutToggleBtn" aria-expanded="false" title="设置棋盘位置、局势图和引擎显示">布局⌄</button>
-        </div>
-        <div id="layoutPanel" class="layout-panel" hidden>
-          <div class="layout-panel-head"><b>布局</b><button id="layoutResetBtn" type="button" title="恢复默认布局">恢复默认</button></div>
-          <div class="layout-position"><span>棋盘位置</span><button data-board-align="left" type="button">靠左</button><button data-board-align="center" type="button">居中</button><button data-board-align="right" type="button">靠右</button></div>
-          <label><input id="layoutChartToggle" type="checkbox" checked> 局势图（局势曲线）</label>
-          <label><input id="layoutEngineToggle" type="checkbox" checked> 引擎</label>
-        </div>
-        <div class="branch-bar" id="branchBanner" hidden>
-          <span id="branchLabel"><b>推演分支模式</b> (不覆盖实战存档)</span>
-          <button id="exitBranchBtn" style="padding:2px 8px;font-size:12px;background:#FFF;">返回实战主线</button>
-        </div>
-        <div class="row share-actions"><button id="shareUrlBtn" type="button">分享</button><button id="importFenBtn" type="button">导入</button></div>
-        <div id="editorPanelPlaceholder"></div>
-      </div>
-
-      
-      <div class="pane" id="pane-engine">
-        <div class="engine-header">
-          <span id="engMeta">引擎待命 (点击开启)</span>
-          <div style="display:flex;gap:4px;align-items:center;">
-            <b style="font-size:11px;white-space:nowrap;">Top 3</b>
-            <button id="engSwitchBtn" style="padding:2px 8px;font-size:12px;">开启</button>
-          </div>
-        </div>
-        <div class="pv-list" id="pvList">
-          <div style="font-size:12px;opacity:.65;text-align:center;padding:16px 8px;">
-            开启引擎分析后，将在此显示 Top 3 候选着法、精确分差及完整变例步骤；棋盘箭头由“分析模式”独立控制。
-          </div>
-        </div>
-      </div>
-
-      <div id="notationSection" class="notation-section">
-        <div id="evalChartBox" title="悬停查看评估详情，点击定位到对应步数">
-          <canvas id="evalChart"></canvas>
-          <div id="chartTip"></div>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:0 2px;flex:none;">
-          <span id="reviewSummary">走棋后自动生成局势曲线</span>
-        </div>
-        <div class="move-table" id="moveTable"></div>
-      </div>
-    </div>
-
-    <div id="buttons">
-      <div class="row">
-        <button id="undo">悔棋</button>
-        <button id="hint">提示</button>
-        <button id="restart" title="结束当前对局并开始新局">新局</button>
-        <button id="drawerToggle">面板</button>
-        <button id="menu">菜单</button>
-      </div>
-    </div>
-  </div>
-</div>
+<nav id="leftNav" aria-label="主导航"><button id="analysisPanelBtn" class="nav-button active" type="button" title="显示分析面板">分析</button><button id="modeBtn" class="nav-button" type="button" title="选择对弈模式">对弈</button><button id="menu" class="nav-button nav-menu" type="button" title="打开菜单">菜单</button></nav>
+<main id="mainArea"><div id="top"><div id="status"></div><div id="notice"></div><div id="info"></div></div>
+<div id="buttons"><div class="row"><button id="restart" type="button" title="开始新局">新局</button><button id="aiRedBtn" type="button" title="大师 AI 执红棋">引擎执红</button><button id="aiBlackBtn" type="button" title="大师 AI 执黑棋">引擎执黑</button><button id="analysisModeBtn" type="button" aria-pressed="false" title="显示或隐藏棋盘上的分析箭头">分析模式</button><button id="flipBtn" type="button" title="翻转棋盘方向">翻转</button><button id="importFenBtn" type="button" title="导入棋局">导入</button><button id="shareUrlBtn" type="button" title="分享当前棋局">分享</button><button id="openEditorBtn" type="button" aria-label="摆局" title="打开摆局窗口">摆局</button><button id="layoutToggleBtn" type="button" aria-expanded="false" title="设置显示的面板和棋盘位置">布局⌄</button></div></div>
+<div id="layoutPanel" class="layout-panel" hidden><div class="layout-panel-head"><b>布局</b><button id="layoutResetBtn" type="button" title="恢复默认布局">恢复默认</button></div><div class="layout-position"><span>棋盘位置</span><button data-board-align="left" type="button">靠左</button><button data-board-align="center" type="button">居中</button><button data-board-align="right" type="button">靠右</button></div><b style="font-size:12px;margin-top:3px;">显示的面板</b><div class="panel-toggles"><div class="panel-toggle-row"><span>引擎</span><button id="layoutEngineToggle" class="switch" type="button" role="switch" aria-checked="true" aria-label="显示引擎面板"></button></div><div class="panel-toggle-row"><span>局势图</span><button id="layoutChartToggle" class="switch" type="button" role="switch" aria-checked="true" aria-label="显示局势图面板"></button></div><div class="panel-toggle-row"><span>棋谱</span><button id="layoutNotationToggle" class="switch" type="button" role="switch" aria-checked="true" aria-label="显示棋谱面板"></button></div></div></div>
+<div id="stage"><canvas id="board"></canvas><div id="bar" hidden><div id="barbox"><div id="barred"></div></div><span id="barlabel">均势</span></div></div><div id="status2" hidden></div></main>
+<aside id="side" aria-label="分析面板"><div id="researchBanner" hidden style="margin:4px 0;padding:7px 9px;border:1px solid rgba(142,36,170,.35);border-radius:7px;background:rgba(142,36,170,.09);font-size:12px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><b id="researchSummary">研究模式：未开启</b><button id="researchReturnBtn" hidden style="padding:3px 8px;font-size:12px;">返回摆棋</button></div><div id="researchCounts" style="margin-top:4px;line-height:1.5;font-variant-numeric:tabular-nums;"></div></div>
+<div id="editorPanelPlaceholder" hidden></div><div id="panelWrap"><div class="pane active" id="pane-control"><div class="branch-bar" id="branchBanner" hidden><span id="branchLabel"><b>推演分支模式</b> (不覆盖实战存档)</span><button id="exitBranchBtn" style="padding:2px 8px;font-size:12px;background:#FFF;">返回实战主线</button></div></div>
+<section class="pane active" id="pane-engine"><div class="panel-title"><b>引擎</b><span id="engMeta">大师 AI 待命</span></div><div class="engine-header"><span>大师 AI · Top 3</span><button id="engSwitchBtn" style="padding:5px 12px;font-size:12px;">运行中 · 暂停</button></div><div class="pv-list" id="pvList"><div style="font-size:12px;opacity:.65;text-align:center;padding:16px 8px;">实时显示大师 AI 的 Top 3 候选着法、评估分数与变例。</div></div></section>
+<section id="chartSection" class="panel-section"><div class="panel-title"><b>局势图</b><span id="reviewSummary">走棋后自动生成局势曲线</span></div><div id="evalChartBox" title="悬停查看评估详情，点击定位到对应步数"><canvas id="evalChart"></canvas><div id="chartTip"></div></div></section>
+<section id="notationSection" class="panel-section"><div class="panel-title"><b>棋谱</b><span>点击棋步可定位</span></div><div class="move-table" id="moveTable"></div></section></div></aside></div>
 <div id="editorVeil" hidden>
   <div class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
     <div class="editor-dialog-head"><b id="editorTitle">摆棋</b><span>设置完成后返回主页面</span></div>
@@ -471,7 +419,7 @@ class Game {
   }
 }
 
-// 1.12：统一校验旧版与新版存档，阻止损坏数据进入棋局状态。
+// 1.13：统一校验旧版与新版存档，阻止损坏数据进入棋局状态。
 const deserializeV110 = Game.deserialize;
 Game.deserialize = function(text) {
   if (typeof text !== 'string' || text.length > 2000000) throw new Error('存档为空或超过安全长度');
@@ -1451,20 +1399,7 @@ class Board {
     if (!this.frame) this.frame = requestAnimationFrame(() => { this.frame = 0; this.draw(); });
   }
 
-  layout() {
-    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
-    this.wide = w > h * 1.05;
-    const rail=store.get('bar')?28:0,availableW=Math.max(1,w-rail);
-    if (this.wide) {
-      const c = this.cell = Math.min(availableW / 9.2, h / 7), free = Math.max(0,availableW-c*9.2), align=store.get('boardAlign','center'), x0=rail+free*(align==='left'?0:align==='right'?1:.5);
-      this.left = x0 + c * 1.6; this.top = (h - c * 6) / 2;
-      this.bottomTray = x0 + c * .5; this.topTray = x0 + c * 8.7;
-    } else {
-      const c = this.cell = Math.min(availableW / 7, h / 9.2), y0 = (h - c * 9.2) / 2;
-      const freeX=Math.max(0,availableW-c*7),align=store.get('boardAlign','center');this.left=rail+c/2+freeX*(align==='left'?0:align==='right'?1:.5);this.topTray = y0 + c * .5;
-      this.top = y0 + c * 1.6; this.bottomTray = y0 + c * 8.7;
-    }
-  }
+  layout(){const w=this.canvas.clientWidth,h=this.canvas.clientHeight;this.wide=w>h*1.05;const rail=store.get('bar')&&!editorWindowOpen?22:0,availableW=Math.max(1,w-rail),scale=editorWindowOpen?1:.92,align=store.get('boardAlign','center');if(this.wide){const c=this.cell=Math.min(availableW/9.2,h/7)*scale,free=Math.max(0,availableW-c*9.2),x0=rail+free*(align==='left'?0:align==='right'?1:.5);this.left=x0+c*1.6;this.top=(h-c*6)/2;this.bottomTray=x0+c*.5;this.topTray=x0+c*8.7;}else{const c=this.cell=Math.min(availableW/7,h/9.2)*scale,y0=(h-c*9.2)/2,freeX=Math.max(0,availableW-c*7);this.left=rail+c/2+freeX*(align==='left'?0:align==='right'?1:.5);this.topTray=y0+c*.5;this.top=y0+c*1.6;this.bottomTray=y0+c*8.7;}}
   x(i) { return this.left + this.cell * gridOf(i)[0]; }
   y(i) { return this.top + this.cell * gridOf(i)[1]; }
   trayLine(color) { return color === this.bottomColor ? this.bottomTray : this.topTray; }
@@ -1565,6 +1500,8 @@ class Board {
 
     const boardFill = (themeIdx === 0 && woodPattern) ? woodPattern : theme.board;
     this.rounded([this.left - c / 2, this.top - c / 2, c * 7, c * 7], c / 4, boardFill);
+    if(!editorWindowOpen){g.save();g.textAlign='center';g.textBaseline='middle';g.font='600 '+Math.max(12,c*.34)+'px system-ui,sans-serif';g.shadowColor='rgba(255,255,255,.42)';g.shadowBlur=1;g.shadowOffsetX=-1;g.shadowOffsetY=-1;g.fillStyle=themeIdx===1?'rgba(207,216,220,.12)':'rgba(91,58,30,.20)';g.fillText('九 子 棋',this.left+c*3,this.top+c*3);g.restore();}
+    const bar=document.getElementById('bar');if(bar){const showBar=!editorWindowOpen&&store.get('bar')&&puzzle<0;bar.hidden=!showBar;if(showBar){bar.style.left=Math.max(0,this.left-c/2-13)+'px';bar.style.top=(this.top-c/2)+'px';bar.style.height=(c*7)+'px';}}
 
     for (let color = 1; color <= 2; color++) {
       this.rounded(this.trayRect(color), c / 4, game.turn === color && !game.over() ? theme.active : theme.tray);
@@ -2173,9 +2110,9 @@ function toggleLiveAnalyze(forceState) {
     updateResearchDisplay();
   }
   liveAnalyze = forceState !== undefined ? forceState : !liveAnalyze;
-  $('engSwitchBtn').textContent = liveAnalyze ? '停止引擎' : '开启引擎';
-  $('engSwitchBtn').dataset.full = liveAnalyze ? '停止引擎' : '开启引擎';
-  $('engSwitchBtn').dataset.short = liveAnalyze ? '停止' : '开启';
+  $('engSwitchBtn').textContent = liveAnalyze ? '运行中 · 暂停' : '开启大师引擎';
+  $('engSwitchBtn').dataset.full = liveAnalyze ? '运行中 · 暂停' : '开启大师引擎';
+  $('engSwitchBtn').dataset.short = liveAnalyze ? '暂停' : '开启';
   $('engSwitchBtn').className = liveAnalyze ? 'primary' : '';
   if (!liveAnalyze) {
     if (multiWorker) multiWorker.cancel();
@@ -2471,7 +2408,7 @@ function moveEditorWindow(open){
     requestAnimationFrame(()=>board.invalidate());
   }else{
     $('editorVeil').hidden=true;panel.hidden=true;
-    app.insertBefore(stage,$('side'));$('editorPanelPlaceholder').append(panel);
+    $('mainArea').insertBefore(stage,$('status2'));$('editorPanelPlaceholder').append(panel);
     editorWindowOpen=false;requestAnimationFrame(()=>board.invalidate());
   }
 }
@@ -2571,28 +2508,10 @@ function openFenDialog(action='both'){
   modal(action==='share'?'分享当前局面':action==='import'?'导入局面':'FEN 导入与分享',box,actions);
 }
 
-function applyLayoutSettings(){
-  const align=store.get('boardAlign','center'),showChart=store.get('showChart',true),showEngine=store.get('showEngine',true);
-  $('layoutChartToggle').checked=showChart;$('layoutEngineToggle').checked=showEngine;
-  document.querySelectorAll('[data-board-align]').forEach(b=>b.classList.toggle('selected',b.dataset.boardAlign===align));
-  $('evalChartBox').hidden=!showChart;$('reviewSummary').hidden=!showChart;
-  $('pane-engine').hidden=!showEngine;
-  const tab=document.querySelector('#sideTabs [data-tab="engine"]');if(tab)tab.hidden=!showEngine;
-  if(!showEngine&&document.querySelector('#sideTabs [data-tab="engine"]').classList.contains('active-tab'))switchTab('control');
-  if(!showEngine&&liveAnalyze)toggleLiveAnalyze(false);
-  else if(showEngine&&!liveAnalyze&&board&&!board.editorMode)toggleLiveAnalyze(true);
-  if(board)board.invalidate();drawEvalChart();
-}
-function switchTab(tabName) {
-  document.querySelectorAll('#sideTabs button').forEach(b => {
-    b.classList.toggle('active-tab', b.dataset.tab === tabName);
-  });
-  document.querySelectorAll('#panelWrap .pane').forEach(p => {
-    p.classList.toggle('active', p.id === 'pane-' + tabName);
-  });
-  $('panelWrap').classList.remove('collapsed');
-  if (tabName === 'control') drawEvalChart();
-}
+function applyLayoutSettings(){const align=store.get('boardAlign','center'),showChart=store.get('showChart',true),showEngine=store.get('showEngine',true),showNotation=store.get('showNotation',true);setPanelSwitch('layoutEngineToggle',showEngine);setPanelSwitch('layoutChartToggle',showChart);setPanelSwitch('layoutNotationToggle',showNotation);document.querySelectorAll('[data-board-align]').forEach(b=>b.classList.toggle('selected',b.dataset.boardAlign===align));$('chartSection').hidden=!showChart;$('notationSection').hidden=!showNotation;$('pane-engine').hidden=!showEngine;if(!showEngine&&liveAnalyze)toggleLiveAnalyze(false);else if(showEngine&&!liveAnalyze&&board&&!board.editorMode)toggleLiveAnalyze(true);if(board)board.invalidate();drawEvalChart();}
+function setPanelSwitch(id,on){const b=$(id);if(!b)return;b.setAttribute('aria-checked',String(!!on));b.title=on?'点击关闭':'点击开启';}
+function togglePanel(key){store.set(key,!store.get(key,true));applyLayoutSettings();}
+function switchTab(tabName){$('panelWrap').classList.remove('collapsed');$('analysisPanelBtn').classList.toggle('active',tabName==='analysis'||tabName==='control');drawEvalChart();}
 
 function refresh() {
   const g = board.game;
@@ -2802,6 +2721,7 @@ function setMode(which, asCampaign) {
   restart();
 }
 
+function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();const apply=()=>{stopAi();mode=LEVELS.length;campaign=false;board.bottomColor=3-color;store.set('mode',mode);store.set('campaign',false);store.set('bottom',board.bottomColor);restart();toast('大师 AI 执'+(color===1?'红':'黑')+'已设置');};if(started()&&mode!==0)confirmBox('切换大师 AI 执'+(color===1?'红':'黑')+'并重新开始本局？',apply);else apply();}
 function chooseColor(then) {
   choices('选择先后手', [['执红(先手)', board.bottomColor === 1], ['执黑(后手)', board.bottomColor === 2]], i => {
     board.bottomColor = i + 1;
@@ -3042,7 +2962,7 @@ function currentCompleteSave() {
   return {
     format: 'jiuziqi-complete-save',
     formatVersion: 3,
-    appVersion: '1.12',
+    appVersion: '1.13',
     savedAt: new Date().toISOString(),
     mode, campaign, bottomColor: board.bottomColor,
     researchMode: { ...researchMode },
@@ -3123,7 +3043,7 @@ function exportFullSave() {
     try {
       const blob = new Blob([data],{type:'application/json;charset=utf-8'});
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = 'jiuziqi-1.12-save-' + new Date().toISOString().slice(0,10) + '.json';
+      a.href = url; a.download = 'jiuziqi-1.13-save-' + new Date().toISOString().slice(0,10) + '.json';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url),1000);
       toast('完整存档文件已导出');
     } catch (e) { toast('当前浏览器不支持文件下载，请复制存档文本'); }
@@ -3186,6 +3106,7 @@ function openMenu() {
   let dialog;
   const item = (label, action) => el('button', { textContent: label, onclick: () => { dialog.close(); action(); } });
   dialog = modal('菜单', el('div', { className: 'grid' },
+    item('悔棋', undo),item('提示', hint),
     item('模式:' + modeName(), chooseMode),
     item('残局挑战', puzzleMenu),
     item('摆棋', () => toggleEditor(true)),
@@ -3210,7 +3131,7 @@ const PAGES = [
   ['1/4 落子', '双方各 9 枚棋子,红方先手,轮流放到空点上。可以点击点位,也可以从备用区拖过去。'],
   ['2/4 成三吃子', '三子沿直线相连即“成三”(金色连线),可以吃掉对方一子。对方成三中的子受保护,除非他的子全在成三中。'],
   ['3/4 走子', '18 枚子落完后,每次把一枚己方棋子沿线移到相邻空点。图中绿圈是可走的位置。'],
-  ['4/4 飞子与专业分析', '只剩 3 子时可飞到任意空点。1.12 提供实时 Multi-PV 分析、局势评估曲线、研究分支与完整存档。'],
+  ['4/4 飞子与专业分析', '只剩 3 子时可飞到任意空点。1.13 提供实时 Multi-PV 分析、局势评估曲线、研究分支与完整存档。'],
 ];
 function tutorial(page) {
   const canvas = el('canvas', { className: 'mini' });
@@ -3228,7 +3149,7 @@ function tutorial(page) {
 }
 
 function rules() {
-  modal('规则与功能说明 (v1.12)', '1. 红方先手,双方轮流落子,每人 9 枚。三子沿直线相连为“成三”,可吃掉对方非成三保护的一子。\n\n' +
+  modal('规则与功能说明 (v1.13)', '1. 红方先手,双方轮流落子,每人 9 枚。三子沿直线相连为“成三”,可吃掉对方非成三保护的一子。\n\n' +
     '2. 子落完后沿线移动一格;只剩 3 子时可飞到任意空位。对方少于 3 子或无路可走即获胜。\n\n' +
     '3. 引擎分析:开启后计算 Top 3 候选着法、评估分数与变例步骤。\n\n4. 分析模式:独立控制是否在棋盘显示候选着法箭头。\n\n' +
     '5. 局势曲线默认在主页面自动生成，每步走棋后自动更新；可在布局面板中显示或隐藏。\n\n' +
@@ -3327,7 +3248,7 @@ function decorateButton(button){
   const label=(button.textContent||'').trim(),key=button.id+' '+label;
   const rules=[
     [/undo|悔棋/,'↶','撤销上一步棋'],[/hint|提示/,'✦','获取当前局面的走棋提示'],[/restart|新局|重开/,'⟳','结束当前对局并开始新局'],[/drawerToggle|面板/,'▤','展开或收起侧边面板'],[/menu|菜单/,'☰','打开更多功能菜单'],
-    [/analysisModeBtn|分析/,'⌕','切换棋盘上的分析箭头'],[/openEditorBtn|摆棋/,'♟','打开摆棋窗口，编辑棋盘和棋盒'],[/layoutToggleBtn|布局/,'▦','设置棋盘位置、局势曲线和引擎显示'],
+    [/analysisModeBtn|分析模式/,'⌕','显示或隐藏棋盘上的分析箭头'],[/openEditorBtn|摆局/,'♟','打开摆局窗口'],[/layoutToggleBtn|布局/,'▦','设置棋盘位置与显示的面板'],[/aiRedBtn|引擎执红/,'红','设置大师 AI 执红棋'],[/aiBlackBtn|引擎执黑/,'黑','设置大师 AI 执黑棋'],[/flipBtn|翻转/,'⇅','翻转棋盘方向'],[/modeBtn|对弈/,'⚖','选择对弈模式'],[/analysisPanelBtn|分析/,'▤','显示分析面板'],
     [/分享/,'↗','复制当前局面的分享链接'],[/导入/,'⇩','导入并加载 FEN 局面'],[/自动交替/,'⇄','放置一枚棋子后自动切换红黑方'],[/完成/,'✓','保存摆棋结果并返回主页面'],[/取消/,'×','放弃本次摆棋并恢复原对局'],
     [/红先/,'红','设置下一枚摆放红棋'],[/黑先/,'黑','设置下一枚摆放黑棋'],[/擦除/,'⌫','擦除棋盘或棋盒中的棋子'],[/清空/,'▧','将棋盘上的棋子全部放回棋盒'],
     [/镜像/,'⇋','将当前棋盘左右镜像'],[/返回实战主线/,'↩','退出推演分支并恢复实战主线'],[/引擎|开启|停止/,'⚙','开启或暂停实时引擎分析'],
@@ -3338,11 +3259,12 @@ function decorateButton(button){
   const found=rules.find(([re])=>re.test(key));
   button.dataset.icon=found?found[1]:'•';
   if(!button.title)button.title=found?found[2]:(label?'点击执行：'+label:'操作按钮');
-  if(button.id==='openEditorBtn'){button.setAttribute('aria-label','摆棋');button.dataset.iconOnly='1';}
+  if(button.id==='openEditorBtn'){button.setAttribute('aria-label','摆局');}
   if(button.id==='analysisModeBtn')button.title='显示或隐藏棋盘上的分析箭头';
   if(button.closest('#buttons')){
-    const home={undo:['悔棋','悔棋'],hint:['提示','提示'],restart:['新局','新局'],drawerToggle:['面板','面板控制'],menu:['菜单','菜单']}[button.id];
-    if(home){button.dataset.short=home[0];button.dataset.full=home[1];}
+    const home={restart:['新局','新局'],aiRedBtn:['引擎红','引擎执红'],aiBlackBtn:['引擎黑','引擎执黑'],analysisModeBtn:['分析','分析模式'],flipBtn:['翻转','翻转'],importFenBtn:['导入','导入'],shareUrlBtn:['分享','分享'],openEditorBtn:['摆局','摆局'],layoutToggleBtn:['布局','布局']}[button.id];
+    button.dataset.full=home?home[1]:label;
+    button.dataset.short=home?home[0]:label;
   }
   button.dataset.iconDone='1';
 }
@@ -3376,23 +3298,10 @@ function boot() {
   board.onEditorTap=editorTapPoint;
   board.onEditorTrayTap=editorEraseTray;
 
-  const actions = { undo, hint, restart: askRestart, menu: openMenu };
+  const actions = { restart: askRestart, menu: openMenu };
   for (const [id, action] of Object.entries(actions)) $(id).onclick = action;
 
-  document.querySelectorAll('#sideTabs button').forEach(btn => {
-    btn.onclick = () => switchTab(btn.dataset.tab);
-  });
-  $('drawerToggle').title='展开或收起侧边面板';
-  $('drawerToggle').title='展开或收起侧边面板';
-  $('drawerToggle').onclick = () => {
-    const wrap = $('panelWrap');
-    drawerState = (drawerState + 1) % 4;
-    wrap.classList.remove('half', 'full', 'collapsed');
-    if (drawerState === 1) wrap.classList.add('half');
-    else if (drawerState === 2) wrap.classList.add('full');
-    else if (drawerState === 3) wrap.classList.add('collapsed');
-    drawEvalChart();
-  };
+  $('analysisPanelBtn').onclick=()=>switchTab('analysis');$('modeBtn').onclick=chooseMode;$('aiRedBtn').onclick=()=>setMasterAiColor(1);$('aiBlackBtn').onclick=()=>setMasterAiColor(2);$('flipBtn').onclick=swapColors;
 
   $('analysisModeBtn').onclick = () => toggleAnalysisMode();
   $('engSwitchBtn').onclick = () => toggleLiveAnalyze();
@@ -3443,10 +3352,9 @@ function boot() {
     editorTool=Number(t);updateEditorToolButtons();
   });
   $('layoutToggleBtn').onclick=()=>{const p=$('layoutPanel');p.hidden=!p.hidden;$('layoutToggleBtn').setAttribute('aria-expanded',String(!p.hidden));};
-  $('layoutResetBtn').onclick=()=>{store.set('boardAlign','center');store.set('showChart',true);store.set('showEngine',true);applyLayoutSettings();};
+  $('layoutResetBtn').onclick=()=>{store.set('boardAlign','center');store.set('showChart',true);store.set('showEngine',true);store.set('showNotation',true);applyLayoutSettings();};
   document.querySelectorAll('[data-board-align]').forEach(btn=>btn.onclick=()=>{store.set('boardAlign',btn.dataset.boardAlign);applyLayoutSettings();});
-  $('layoutChartToggle').onchange=e=>{store.set('showChart',e.target.checked);applyLayoutSettings();};
-  $('layoutEngineToggle').onchange=e=>{store.set('showEngine',e.target.checked);applyLayoutSettings();};
+  $('layoutEngineToggle').onclick=()=>togglePanel('showEngine');$('layoutChartToggle').onclick=()=>togglePanel('showChart');$('layoutNotationToggle').onclick=()=>togglePanel('showNotation');
   applyLayoutSettings();
 
   document.addEventListener('keydown', e => {
