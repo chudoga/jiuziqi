@@ -2483,7 +2483,7 @@ function toggleEditor(open){
     editorReturnMode=mode;editorReturnCampaign=campaign;editorReturnBottomColor=board.bottomColor;editorReturnPuzzle=puzzle;
     editorOriginalSave=board.game.serialize();
     stopAi();board.stopAnimation();if(reviewWorker)reviewWorker.cancel();if(curveTimer)clearTimeout(curveTimer);
-    board.game=newGame();board.editorMode=true;board.locked=false;
+    board.game=newGame();board.bottomColor=1;board.editorMode=true;board.locked=false;
     researchMode={active:false,phase:'inactive'};puzzle=-1;
     board.lastMove=-1;board.multiArrows=[];board.previewMove=null;board.clearHint();
     editorTool=1;updateEditorToolButtons();updateEditorTurnButtons();
@@ -2502,7 +2502,7 @@ function completeEditor(){
   if(!validateEditorBoard())return;
   const save=board.game.serialize();
   board.editorMode=false;researchMode={active:false,phase:'inactive'};
-  mode=editorReturnMode;campaign=editorReturnCampaign;board.bottomColor=editorReturnBottomColor;
+  mode=editorReturnMode;campaign=editorReturnCampaign;board.bottomColor=editorReturnBottomColor;puzzle=-1;
   editorOriginalSave=null;moveEditorWindow(false);
   board.game=Game.deserialize(save);reset();refresh();
 }
