@@ -3115,7 +3115,6 @@ function openMenu() {
     item('模式:' + modeName(), chooseMode),
     item('残局挑战', puzzleMenu),
     item('摆局研究', () => toggleEditor(true)),
-    item('全盘曲线复盘', runCurveReview),
     item('FEN 导入/分享', openFenDialog),
     item('执子:' + (board.bottomColor === 1 ? '红方' : '黑方'), swapColors),
     item('限时:' + TIMES.find(t => t[0] === store.get('timeLimit'))[1].replace('每方 ', ''), chooseTime),
