@@ -244,7 +244,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     <div class="editor-dialog-head"><b id="editorTitle">摆棋</b><span>设置完成后返回主页面</span></div>
     <div id="editorStageSlot"></div>
     <div class="editor-howto"><b>怎么摆</b><p>默认红方先摆。每成功放下一枚棋子，自动切换到另一方；也可以用“红先 / 黑先”指定下一枚棋子的颜色。选择“擦除”后，点击棋盘上的棋子可将它放回棋盒；点击棋盒中的棋子则将它计为已被吃。无论放置还是擦除，双方待摆棋子数量差距都不能超过 1。点击完成保存局面，点击取消放弃本次摆棋。</p></div>
-    <div id="editorPanelSlot"></div>
+    <div id="editorPanelSlot"><div class="editor-box" id="editorPanel">
+      <div class="editor-tools" id="editorTools"><button data-tool="auto" class="selected" type="button">自动交替</button><button data-tool="0" type="button">擦除</button><button data-tool="clear" type="button">清空棋盘</button></div>
+      <div class="turn-buttons"><button id="edRedFirst" class="selected" type="button">红先</button><button id="edBlackFirst" type="button">黑先</button></div>
+      <div class="editor-row"><button id="edMirrorBtn" type="button">左右镜像</button></div>
+      <div id="edValidation" style="font-size:12px;color:#2E7D32;">红方先摆；放置后自动切换黑方。</div>
+    </div></div>
     <div class="editor-footer"><button id="closeEditorBtn" type="button">取消</button><button id="edComplete" class="primary" type="button">完成</button></div>
   </div>
 </div>
@@ -3374,6 +3379,7 @@ function boot() {
     btn.onclick = () => switchTab(btn.dataset.tab);
   });
   $('drawerToggle').title='展开或收起侧边面板';
+  $('drawerToggle').title='展开或收起侧边面板';
   $('drawerToggle').onclick = () => {
     const wrap = $('panelWrap');
     drawerState = (drawerState + 1) % 4;
@@ -3457,6 +3463,7 @@ function boot() {
     }
   });
 
+  window.addEventListener('resize',()=>{if(board)board.invalidate();});
   window.addEventListener('resize',()=>{if(board)board.invalidate();});
   const unlock = () => Sound.unlock();
   document.addEventListener('pointerdown', unlock, true);
