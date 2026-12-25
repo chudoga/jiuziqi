@@ -489,7 +489,7 @@ Game.deserialize = function(text) {
         ![1,2].includes(snap[26]) || !Number.isInteger(snap[24]) || !Number.isInteger(snap[25]) ||
         snap[24] < 0 || snap[24] > 9 || snap[25] < 0 || snap[25] > 9) throw new Error('历史快照损坏');
   }
-  if (g.positions.some(k => typeof k !== 'string' || !/^\\d{3}[012]{24}$/.test(k))) throw new Error('重复局面记录损坏');
+  if (g.positions.some(k => typeof k !== 'string' || !/^\d{3}[012]{24}$/.test(k))) throw new Error('重复局面记录损坏');
   if (!Number.isFinite(g.quietLimit) || g.quietLimit < 1 || g.quietLimit > 1000) g.quietLimit = 100;
   if (!Number.isFinite(g.timeLimit) || g.timeLimit < 0 || g.timeLimit > 86400) g.timeLimit = 0;
   return g;
@@ -2991,17 +2991,14 @@ function applyCompleteSave(data) {
   campaign = !!data.campaign && mode > 0;
   board.bottomColor = Number(data.bottomColor) === 2 ? 2 : 1;
   store.set('mode', mode); store.set('campaign', campaign); store.set('bottom', board.bottomColor);
+  board.lastMove = -1;
+  reset();
   mainLineSave = restoredMain;
   activeStep = Number.isInteger(data.activeStep) ? data.activeStep : -1;
   branchOriginStep = Number.isInteger(data.branchOriginStep) ? data.branchOriginStep : -1;
   playMillis = Number.isFinite(data.playMillis) && data.playMillis >= 0 ? data.playMillis : 0;
   clock = Array.isArray(data.clock) && data.clock.length >= 3 ? data.clock.slice(0,3).map(v => Math.max(0,Number(v)||0)) : [0,0,0];
   assisted = !!data.assisted; recorded = !!data.recorded; announced = restored.over();
-  board.lastMove = -1;
-  reset();
-  mainLineSave = restoredMain;
-  activeStep = Number.isInteger(data.activeStep) ? data.activeStep : -1;
-  branchOriginStep = Number.isInteger(data.branchOriginStep) ? data.branchOriginStep : -1;
   refresh();
 }
 function saveResearchArchive(name) {
