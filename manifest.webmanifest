@@ -1,0 +1,19 @@
+{
+  "name": "九子棋",
+  "short_name": "九子棋",
+  "description": "九子棋对弈与棋谱分析",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF6E5",
+  "theme_color": "#FFF6E5",
+  "icons": [
+    {
+      "src": "./icons/board-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
