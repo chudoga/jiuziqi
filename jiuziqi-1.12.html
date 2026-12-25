@@ -174,7 +174,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
       <div class="pane active" id="pane-control">
         <div class="row">
           <button id="analysisModeBtn" aria-pressed="false">棋盘箭头</button>
-          <button id="openEditorBtn">摆局</button>
+          <button id="openEditorBtn">编辑局面</button>
         </div>
         <div class="branch-bar" id="branchBanner" hidden>
           <span id="branchLabel"><b>推演分支模式</b> (不覆盖实战存档)</span>
@@ -3386,6 +3386,7 @@ function boot() {
       const t = btn.dataset.tool;
       if(t==='auto'){editorTool=1;updateEditorToolButtons();return;}
       if (t === 'clear') {
+        editorTool=1;updateEditorToolButtons();
         const g = board.game;
         const nextHand=[0,g.inHand[1]+g.count(1),g.inHand[2]+g.count(2)];
         for (let color = 1; color <= 2; color++)
