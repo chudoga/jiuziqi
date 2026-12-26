@@ -1,7 +1,7 @@
 {
   "name": "九子棋",
   "short_name": "九子棋",
-  "description": "九子棋 1.16：以棋局分析为主页面的多页面模块化应用。",
+  "description": "九子棋 1.16.1：以棋局分析为主页面的多页面模块化应用。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
