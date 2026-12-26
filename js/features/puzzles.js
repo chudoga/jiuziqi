@@ -28,6 +28,7 @@ function drawPuzzlePreview(canvas,index){
  const p=PUZZLES[index];for(let i=0;i<24;i++){const c=(p[0]>>i)&1?1:(p[1]>>i)&1?2:0;if(!c)continue;const [x,y]=pts[i];g.beginPath();g.arc(x,y,8,0,Math.PI*2);g.fillStyle=c===1?'#C62828':'#292929';g.fill();g.strokeStyle='#fff9';g.lineWidth=1.4;g.stroke();}
 }
 function openPuzzlePage(){
+ setActivePage('puzzles');
  if(board.editorMode)toggleEditor(false);$('app').hidden=true;$('playPage').hidden=true;$('puzzlePage').hidden=false;
  const host=$('puzzleCards');host.innerHTML='';
  for(const [label,steps] of [['初级 · 2 步',2],['中级 · 3 步',3],['高级 · 4 步',4]]){
