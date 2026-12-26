@@ -4,7 +4,7 @@ function openMenu() {
   dialog = modal('菜单', el('div', { className: 'grid' },
     item('悔棋', undo),item('提示', hint),
     item('棋谱库', puzzleMenu),
-    item('摆棋', () => toggleEditor(true)),
+    item('摆棋', () => navigatePage('./editor.html')),
     item('分享局面', () => openFenDialog('share')),
     item('导入局面', () => openFenDialog('import')),
     item('翻转棋盘', swapColors),
