@@ -753,7 +753,7 @@ function boot() {
       board.stopAnimation();
       board.clearHint();
       board.cancelDrag();
-      saveGame();
+      saveWorkspaceState();
       Sound.suspend();
     } else {
       visible = true;
@@ -764,7 +764,7 @@ function boot() {
       refresh();
     }
   });
-  window.addEventListener('pagehide', () => { tick(); saveGame(); });
+  window.addEventListener('pagehide', () => { tick(); saveWorkspaceState(); });
   loadGame();
   if((location.protocol==='https:'||location.protocol==='http:')&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
   setInterval(runClock, 200);
