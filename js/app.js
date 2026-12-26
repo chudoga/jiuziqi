@@ -610,7 +610,9 @@ function chooseTime() {
 }
 
 
+function setActivePage(name){for(const [key,id] of [['analysis','analysisPanelBtn'],['play','modeBtn'],['puzzles','puzzleBtn']]){const button=$(id);if(button)button.classList.toggle('active',key===name);}}
 function openPlayPage(){
+  setActivePage('play');
   $('playPage').hidden=false;
   if(gamePageActive){$('playSetup').hidden=true;$('playGame').hidden=false;relocateBoardStage($('playBoardSlot'));$('playNotationSlot').append($('notationSection'));$('notationSection').hidden=false;$('playNotationPanel').hidden=false;playNotationVisible=true;$('playNotationToggle').textContent='隐藏';$('openingOverlay').hidden=true;board.invalidate();refresh();}
   else{$('playSetup').hidden=false;$('playGame').hidden=true;selectPlayKind('ai');}
@@ -773,8 +775,8 @@ function boot() {
   const requestedView = new URLSearchParams(location.search).get('view') || document.body.dataset.page || 'analysis';
   if (requestedView === 'play') openPlayPage();
   else if (requestedView === 'puzzles') { gamePageActive=false; openPuzzlePage(); }
-  else if (requestedView === 'editor') { gamePageActive=false; toggleEditor(true); }
-  else if (requestedView === 'analysis') { gamePageActive=false; toggleAnalysisMode(true); }
+  else if (requestedView === 'editor') { gamePageActive=false; setActivePage('analysis'); toggleEditor(true); }
+  else { gamePageActive=false; setActivePage('analysis'); toggleAnalysisMode(true); }
   if (false && !store.get('guided')) {
     store.set('guided', true);
     tutorial(0);
