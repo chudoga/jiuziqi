@@ -53,6 +53,7 @@ function toggleEditor(open){
     mainLineSave=editorReturnMainLineSave;branchReturnSnapshot=editorReturnBranchSnapshot;activeStep=editorReturnActiveStep;branchOriginStep=editorReturnBranchOriginStep;board.lastMove=editorReturnLastMove;$('branchBanner').hidden=!mainLineSave;
     researchMode={active:false,phase:'inactive'};editorOriginalSave=null;reviewAutoKey='';
     moveEditorWindow(false);refresh();
+    if(document.body.dataset.page==='editor'){saveWorkspaceState();location.href='./analysis.html';}
   }
 }
 function completeEditor(){
@@ -62,6 +63,7 @@ function completeEditor(){
   mode=editorReturnMode;campaign=editorReturnCampaign;board.bottomColor=editorReturnBottomColor;puzzle=-1;
   editorOriginalSave=null;editorReturnMainLineSave=editorReturnBranchSnapshot=null;editorReturnActiveStep=editorReturnBranchOriginStep=-1;moveEditorWindow(false);
   board.game=Game.deserialize(save);reset();refresh();
+  if(document.body.dataset.page==='editor'){saveWorkspaceState();location.href='./analysis.html';}
 }
 function validateEditorBoard(){
   const g=board.game,msg=$('edValidation');g.history=[];g.positions=[g.key()];g.selected=-1;g.quiet=0;g.winner=0;g.draw=false;g.repeated=false;g.endReason=0;g.removing=false;
