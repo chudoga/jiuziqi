@@ -10,7 +10,7 @@ function currentCompleteSave() {
   return {
     format: 'jiuziqi-complete-save',
     formatVersion: 3,
-    appVersion: '1.16.1',
+    appVersion: '1.16.2',
     savedAt: new Date().toISOString(),
     ...session, bottomColor: board.bottomColor,
     researchMode: { ...researchMode },
@@ -91,7 +91,7 @@ function exportFullSave() {
     try {
       const blob = new Blob([data],{type:'application/json;charset=utf-8'});
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = 'jiuziqi-1.16.1-save-' + new Date().toISOString().slice(0,10) + '.json';
+      a.href = url; a.download = 'jiuziqi-1.16.2-save-' + new Date().toISOString().slice(0,10) + '.json';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url),1000);
       toast('完整存档文件已导出');
     } catch (e) { toast('当前浏览器不支持文件下载，请复制存档文本'); }

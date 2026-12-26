@@ -304,3 +304,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 #playSetup{align-self:center!important;margin:auto!important;width:min(560px,100%)!important}
 @media(min-width:521px){.editor-howto p{max-height:none;overflow:visible}}
+
+/* 对弈页：棋谱面板只保留一层标题 */
+#playNotationSlot #notationSection>.panel-title{display:none}
+/* 手机竖屏：棋盘在上、棋谱面板在下 */
+@media(max-width:520px){
+ #playPage{padding:6px!important;overflow:auto!important}
+ #playGameGrid{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) minmax(150px,30vh)!important;gap:6px!important}
+ #playBoardSlot{min-height:0}
+ #playNotationPanel{padding:5px;overflow:hidden;margin-right:0!important;width:100%!important}
+}

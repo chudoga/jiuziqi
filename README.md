@@ -1,6 +1,6 @@
 # 九子棋（jiuziqi）
 
-**当前版本：1.16.1 · 分析主页与模块化工作区**
+**当前版本：1.16.2 · 分析主页与模块化工作区**
 
 - [打开分析主页](https://chudoga.github.io/jiuziqi/)
 - [棋局分析](./analysis.html) · [开始对弈](./play.html) · [残局题库](./puzzles.html) · [局面编辑](./editor.html)

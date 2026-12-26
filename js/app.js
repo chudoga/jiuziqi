@@ -328,6 +328,11 @@ function setPanelSwitch(id,on){const b=$(id);if(!b)return;b.setAttribute('aria-c
 function togglePanel(key){store.set(key,!store.get(key,true));applyLayoutSettings();}
 function switchTab(tabName){$('panelWrap').classList.remove('collapsed');$('analysisPanelBtn').classList.toggle('active',tabName==='analysis'||tabName==='control');drawEvalChart();}
 
+function setStatusText(text) {
+  $('status').textContent = text;
+  if (gamePageActive) $('playStatus').textContent = text;
+}
+
 function refresh() {
   const g = board.game;
   const failed = puzzleFailed();
@@ -349,7 +354,7 @@ function refresh() {
   if (puzzle >= 0 && !g.over() && !failed)
     s += ' · 还剩 ' + (PUZZLES[puzzle][2] - g.turnsBy(1) + (g.removing ? 1 : 0)) + ' 步';
 
-  $('status').textContent=s;if(gamePageActive)$('playStatus').textContent=s;updateResearchDisplay();
+  setStatusText(s);updateResearchDisplay();
   $('notice').textContent=warning();
   $('status2').hidden = !(store.get('face') && mode === 0 && puzzle < 0 && !board.editorMode && !mainLineSave);
   $('status2').textContent = s + (warning() ? ' · ' + warning() : '');
@@ -432,7 +437,7 @@ function moveByAi(m) {
   effect(true, false);
   if (g.removing) {
     board.invalidate();
-    $('status').textContent = side(g.turn) + '成三!';
+    setStatusText(side(g.turn) + '成三!');
     saveGame();
     const gen = generation;
     later(() => { if (gen === generation) removeByAi(m.remove); }, 650);
@@ -460,7 +465,7 @@ function hint() {
   const gen = generation;
   hintFor = gen;
   if (puzzle >= 0) {
-    $('status').textContent = '解题中…';
+    setStatusText('解题中…');
     const removing = g.removing;
     const job = { type: 'puzzle', kind: removing ? 'removal' : 'move', ...masks(), left: PUZZLES[puzzle][2] - g.turnsBy(1) };
     hinter = compute(job, found => {
@@ -470,12 +475,12 @@ function hint() {
       if (removing) board.hintRemove = found;
       else { board.hintFrom = moveFrom(found); board.hintTo = moveTo(found); board.hintRemove = moveRemoved(found); }
       board.invalidate();
-      $('status').textContent = removing ? '提示:吃掉打叉的子' : '提示:按箭头走' + (board.hintRemove >= 0 ? ',再吃掉打叉的子' : '');
+      setStatusText(removing ? '提示:吃掉打叉的子' : '提示:按箭头走' + (board.hintRemove >= 0 ? ',再吃掉打叉的子' : ''));
     });
     return;
   }
   if (mode !== 0 && !mainLineSave) assisted = true;
-  $('status').textContent = '大师引擎分析中…';
+  setStatusText('大师引擎分析中…');
   const removing = g.removing, flying = g.flying(g.turn);
   hinter = compute({ type: 'ai', save: g.serialize(), level: 4, timeScale: .6 }, m => {
     if (gen !== generation) return;
@@ -483,9 +488,9 @@ function hint() {
     if (!m) return;
     board.hintFrom = m.from; board.hintTo = m.to; board.hintRemove = m.remove;
     board.invalidate();
-    $('status').textContent = removing ? '提示:吃掉打叉的子'
+    setStatusText(removing ? '提示:吃掉打叉的子'
       : '提示:① ' + (m.from < 0 ? '落子到箭头处' : flying ? '沿箭头飞子' : '沿箭头走子') +
-        (m.remove >= 0 ? ' ② 成三,吃掉打叉的子' : '');
+        (m.remove >= 0 ? ' ② 成三,吃掉打叉的子' : ''));
   });
 }
 
