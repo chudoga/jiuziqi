@@ -121,7 +121,7 @@ function loadGame() {
     board.game=Game.deserialize(saved.game);board.lastMove=Number.isInteger(saved.lastMove)?saved.lastMove:-1;
     mode=Math.max(0,Math.min(MODES.length-1,Number(saved.mode)||0));campaign=!!saved.campaign&&mode>0;
     puzzle=Number.isInteger(saved.puzzle)&&saved.puzzle>=0&&saved.puzzle<PUZZLES.length?saved.puzzle:-1;
-    aiSide=saved.aiSide===1||saved.aiSide===2?saved.aiSide:0;aiMask=Number(saved.aiMask)&3;board.bottomColor=saved.bottomColor===2?2:1;
+    aiSide=saved.aiSide===1||saved.aiSide===2?saved.aiSide:0;aiMask=Number(saved.aiMask)&3;gamePageActive=!!saved.gamePageActive;board.bottomColor=saved.bottomColor===2?2:1;
     mainLineSave=typeof saved.mainLineSave==='string'?saved.mainLineSave:null;if(mainLineSave)Game.deserialize(mainLineSave);
     branchReturnSnapshot=typeof saved.branchReturnSnapshot==='string'?saved.branchReturnSnapshot:null;
     activeStep=Number.isInteger(saved.activeStep)?saved.activeStep:-1;branchOriginStep=Number.isInteger(saved.branchOriginStep)?saved.branchOriginStep:-1;
@@ -132,7 +132,7 @@ function loadGame() {
   assisted=store.get('assisted',false);playMillis=store.get('playMillis',0);const text=store.get('game',null);if(!text)return;
   try{board.game=Game.deserialize(text);board.lastMove=store.get('lastMove',-1);recorded=store.get('recorded',false);clock=store.get('clock',[0,0,0]);announced=board.game.over();}catch(e){board.game=newGame();}
 }
-function saveWorkspaceState(){if(!board)return;store.set('workspaceState',{version:1,savedAt:new Date().toISOString(),game:board.game.serialize(),lastMove:board.lastMove,mode,campaign,puzzle,aiSide,aiMask,bottomColor:board.bottomColor,mainLineSave,branchReturnSnapshot,activeStep,branchOriginStep,researchMode:{...researchMode},playMillis,clock:clock.slice(0,3),assisted,recorded});saveGame();}
+function saveWorkspaceState(){if(!board)return;store.set('workspaceState',{version:1,savedAt:new Date().toISOString(),game:board.game.serialize(),lastMove:board.lastMove,mode,campaign,puzzle,aiSide,aiMask,gamePageActive,bottomColor:board.bottomColor,mainLineSave,branchReturnSnapshot,activeStep,branchOriginStep,researchMode:{...researchMode},playMillis,clock:clock.slice(0,3),assisted,recorded});saveGame();}
 function navigatePage(path){saveWorkspaceState();location.href=path;}
 
 function saveGame() {
@@ -610,7 +610,11 @@ function chooseTime() {
 }
 
 
-function openPlayPage(){$('playPage').hidden=false;$('playSetup').hidden=false;$('playGame').hidden=true;selectPlayKind('ai');}
+function openPlayPage(){
+  $('playPage').hidden=false;
+  if(gamePageActive){$('playSetup').hidden=true;$('playGame').hidden=false;relocateBoardStage($('playBoardSlot'));$('playNotationSlot').append($('notationSection'));$('notationSection').hidden=false;$('playNotationPanel').hidden=false;playNotationVisible=true;$('playNotationToggle').textContent='隐藏';$('openingOverlay').hidden=true;board.invalidate();refresh();}
+  else{$('playSetup').hidden=false;$('playGame').hidden=true;selectPlayKind('ai');}
+}
 function selectPlayKind(kind){playKind=kind;$('playKindAI').classList.toggle('selected',kind==='ai');$('playKindLocal').classList.toggle('selected',kind==='local');$('aiSetupOptions').hidden=kind!=='ai';$('localSetupOptions').hidden=kind!=='local';}
 function startPlayGame(){stopAi();SessionState.commit({puzzle:-1,campaign:false,mainLineSave:null,activeStep:-1,branchOriginStep:-1});board.game=newGame();board.lastMove=-1;board.bottomColor=1;if(playKind==='ai'){mode=playDifficulty;const human=playColor==='random'?(Math.random()<.5?1:2):playColor==='red'?1:2;aiSide=3-human;aiMask=1<<(aiSide-1);board.bottomColor=human;$('playTitle').textContent='人机对弈 · '+LEVELS[mode-1];}else{mode=0;aiSide=0;aiMask=0;board.bottomColor=1;$('playTitle').textContent='本地双人';}SessionState.commit({mode,campaign:false,aiSide,aiMask,gamePageActive:true});store.set('bottom',board.bottomColor);reset();$('playSetup').hidden=true;$('playGame').hidden=false;relocateBoardStage($('playBoardSlot'));$('playNotationSlot').append($('notationSection'));$('notationSection').hidden=false;$('playNotationPanel').hidden=false;playNotationVisible=true;$('playNotationToggle').textContent='隐藏';$('playPage').hidden=false;$('openingOverlay').hidden=false;setTimeout(()=>{$('openingOverlay').hidden=true;board.invalidate();refresh();},1450);}
 function returnHomeFromPlay(){navigatePage('./analysis.html');}
@@ -768,9 +772,9 @@ function boot() {
   refresh();
   const requestedView = new URLSearchParams(location.search).get('view') || document.body.dataset.page || 'analysis';
   if (requestedView === 'play') openPlayPage();
-  else if (requestedView === 'puzzles') openPuzzlePage();
-  else if (requestedView === 'editor') toggleEditor(true);
-  else if (requestedView === 'analysis') toggleAnalysisMode(true);
+  else if (requestedView === 'puzzles') { gamePageActive=false; openPuzzlePage(); }
+  else if (requestedView === 'editor') { gamePageActive=false; toggleEditor(true); }
+  else if (requestedView === 'analysis') { gamePageActive=false; toggleAnalysisMode(true); }
   if (false && !store.get('guided')) {
     store.set('guided', true);
     tutorial(0);
